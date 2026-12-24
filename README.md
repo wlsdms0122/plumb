@@ -47,7 +47,7 @@ It is a script that runs `plumb`, both on `PATH`, and it exits as `plumb` does. 
 
 ## Configure
 
-`lint.toml`, in any folder of the repository. All of it can be left out.
+`plumb.toml`, in any folder of the repository. All of it can be left out.
 
 ```toml
 # The folder of each unit of the program, such as a target. What is in one is arranged by its own concepts.
@@ -141,7 +141,7 @@ struct Semicolon: Rule {
 }
 ```
 
-and one line in the list, `package/Sources/LintStyle/Style/Style+JSilver.swift`. The rule of that name in the package also parts two statements on one line, and passes over a semicolon that Swift needs. The tests hold every rule in the list to its examples, and fail one that has no example with a finding or none without, or an example with nothing for the rule to judge. An example that needs source roots or values has a `configuration`, the text of its `lint.toml`.
+and one line in the list, `package/Sources/LintStyle/Style/Style+JSilver.swift`. The rule of that name in the package also parts two statements on one line, and passes over a semicolon that Swift needs. The tests hold every rule in the list to its examples, and fail one that has no example with a finding or none without, or an example with nothing for the rule to judge. An example that needs source roots or values has a `configuration`, the text of its `plumb.toml`.
 
 A finding has a fix where the rule is an error, one text alone is right, and the file that the subject is shows which. The fix edits that file and no other.
 

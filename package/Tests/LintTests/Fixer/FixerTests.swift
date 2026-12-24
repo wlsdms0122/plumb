@@ -179,9 +179,9 @@ struct FixerTests {
         let sut = try fixer([Length.self])
         
         // When
-        let fixed = try sut.fix(contents(["a.txt": "", "lint.toml": "rules.length = { count = 100 }"]))
+        let fixed = try sut.fix(contents(["a.txt": "", "plumb.toml": "rules.length = { count = 100 }"]))
         let error = #expect(throws: FixerError.self) {
-            try sut.fix(contents(["a.txt": "", "lint.toml": "rules.length = { count = 101 }"]))
+            try sut.fix(contents(["a.txt": "", "plumb.toml": "rules.length = { count = 101 }"]))
         }
         
         // Then
@@ -208,7 +208,7 @@ struct FixerTests {
         
         // When
         let fixed = try sut.fix(contents([
-            "lint.toml": """
+            "plumb.toml": """
                 ignored = ["b.txt"] # bad
 
                 [[exclusions]]
@@ -222,7 +222,7 @@ struct FixerTests {
         ]))
         
         // Then
-        #expect(fixed.files.map(\.path) == ["a.txt", "lint.toml"])
+        #expect(fixed.files.map(\.path) == ["a.txt", "plumb.toml"])
         #expect(fixed.report.ignored == 1)
         #expect(fixed.report.judgements.map(\.hidden) == [1])
         #expect(!fixed.report.hasErrors)

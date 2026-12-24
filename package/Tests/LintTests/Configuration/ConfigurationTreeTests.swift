@@ -21,10 +21,10 @@ struct ConfigurationTreeTests {
     func findsNearest() throws {
         // Given
         let tree = tree([
-            "lint.toml": "rules.word-ban = { word = \"one\" }\nrules.commit-title = { limit = 1 }",
-            "a/lint.toml": "rules.word-ban = { word = \"two\" }",
-            "a/b/lint.toml": "rules.commit-title = \"standard\"",
-            "a/b/c/lint.toml": "rules.word-ban = { off = \"It is a test.\" }",
+            "plumb.toml": "rules.word-ban = { word = \"one\" }\nrules.commit-title = { limit = 1 }",
+            "a/plumb.toml": "rules.word-ban = { word = \"two\" }",
+            "a/b/plumb.toml": "rules.commit-title = \"standard\"",
+            "a/b/c/plumb.toml": "rules.word-ban = { off = \"It is a test.\" }",
             "a/b/c/d.txt": ""
         ])
         
@@ -34,12 +34,14 @@ struct ConfigurationTreeTests {
         // Then
         let places: [Path] = [.root, "ab", "a", "a/x.txt", "a/b", "a/b/c", "a/b/c/d.txt"]
         #expect(places.map { sut.setting(of: "word-ban", at: .path($0))?.configuration } == [
-            "lint.toml", "lint.toml", "a/lint.toml", "a/lint.toml", "a/lint.toml", "a/b/c/lint.toml", "a/b/c/lint.toml"
+            "plumb.toml", "plumb.toml", "a/plumb.toml", "a/plumb.toml", "a/plumb.toml",
+            "a/b/c/plumb.toml", "a/b/c/plumb.toml"
         ])
         #expect(places.map { sut.setting(of: "commit-title", at: .path($0))?.configuration } == [
-            "lint.toml", "lint.toml", "lint.toml", "lint.toml", "a/b/lint.toml", "a/b/lint.toml", "a/b/lint.toml"
+            "plumb.toml", "plumb.toml", "plumb.toml", "plumb.toml",
+            "a/b/plumb.toml", "a/b/plumb.toml", "a/b/plumb.toml"
         ])
-        #expect(sut.setting(of: "word-ban", at: .content(word: "commit", name: "1a"))?.configuration == "lint.toml")
+        #expect(sut.setting(of: "word-ban", at: .content(word: "commit", name: "1a"))?.configuration == "plumb.toml")
         #expect(sut.setting(of: "folder-ban", at: .path("a/b")) == nil)
     }
     
@@ -47,8 +49,8 @@ struct ConfigurationTreeTests {
     func addsSourceRoots() throws {
         // Given
         let tree = tree([
-            "lint.toml": "source_roots = [\"Sources/*\"]",
-            "Tool/lint.toml": "source_roots = [\"Sources/*\", \".\"]",
+            "plumb.toml": "source_roots = [\"Sources/*\"]",
+            "Tool/plumb.toml": "source_roots = [\"Sources/*\", \".\"]",
             "Sources/App/a.toy": "",
             "Tool/Sources/Run/a.toy": ""
         ])
@@ -64,10 +66,10 @@ struct ConfigurationTreeTests {
     func namesEachMistake() {
         // Given
         let tree = tree([
-            "lint.toml": "",
-            "b/lint.toml": "rules.word-bun = {}",
-            "a/lint.toml": "\nrules = [",
-            "c/lint.toml": "ruels = {}"
+            "plumb.toml": "",
+            "b/plumb.toml": "rules.word-bun = {}",
+            "a/plumb.toml": "\nrules = [",
+            "c/plumb.toml": "ruels = {}"
         ])
         let sut = ConfigurationTree.self
         
@@ -75,22 +77,22 @@ struct ConfigurationTreeTests {
         let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, style: style) }
         
         // Then
-        #expect(error?.errors.map(\.path) == ["a/lint.toml", "b/lint.toml", "c/lint.toml"])
+        #expect(error?.errors.map(\.path) == ["a/plumb.toml", "b/plumb.toml", "c/plumb.toml"])
         #expect(error?.errors.map(\.line) == [2, nil, nil])
-        #expect(error?.errors.last?.description == "c/lint.toml: there is no key `ruels`")
+        #expect(error?.errors.last?.description == "c/plumb.toml: there is no key `ruels`")
     }
     
     @Test("Below a configuration that does not read none is read")
     func stopsBelowMistake() {
         // Given
-        let tree = tree(["a/lint.toml": "ruels = {}", "a/b/lint.toml": "ruels = {}", "ab/lint.toml": "ruels = {}"])
+        let tree = tree(["a/plumb.toml": "ruels = {}", "a/b/plumb.toml": "ruels = {}", "ab/plumb.toml": "ruels = {}"])
         let sut = ConfigurationTree.self
         
         // When
         let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, style: style) }
         
         // Then
-        #expect(error?.errors.map(\.path) == ["a/lint.toml", "ab/lint.toml"])
+        #expect(error?.errors.map(\.path) == ["a/plumb.toml", "ab/plumb.toml"])
     }
     
     @Test("A source root that is no folder below the configuration is an error", arguments: [
@@ -100,7 +102,7 @@ struct ConfigurationTreeTests {
         // Given
         let tree = tree([
             "Sources/a.toy": "",
-            "a/lint.toml": "source_roots = [\"\(pattern)\"]",
+            "a/plumb.toml": "source_roots = [\"\(pattern)\"]",
             "a/b.toy": ""
         ])
         let sut = ConfigurationTree.self
@@ -109,15 +111,15 @@ struct ConfigurationTreeTests {
         let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, style: style) }
         
         // Then
-        #expect(error?.description == "a/lint.toml: no folder is the source root `\(pattern)`")
+        #expect(error?.description == "a/plumb.toml: no folder is the source root `\(pattern)`")
     }
     
     @Test("A configuration is named once however many of its source roots are no folder")
     func namesConfigurationOnce() {
         // Given
         let tree = tree([
-            "b/lint.toml": "source_roots = [\"one\", \"two\"]",
-            "a/lint.toml": "source_roots = [\".\", \"three\", \"four\"]"
+            "b/plumb.toml": "source_roots = [\"one\", \"two\"]",
+            "a/plumb.toml": "source_roots = [\".\", \"three\", \"four\"]"
         ])
         let sut = ConfigurationTree.self
         
@@ -125,17 +127,17 @@ struct ConfigurationTreeTests {
         let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, style: style) }
         
         // Then
-        #expect(error?.errors.map(\.path) == ["a/lint.toml", "b/lint.toml"])
+        #expect(error?.errors.map(\.path) == ["a/plumb.toml", "b/plumb.toml"])
     }
     
     @Test("The files that patterns match are ignored, each from its own folder")
     func ignoresFiles() throws {
         // Given
         let tree = tree([
-            "lint.toml": "ignored = [\"Generated/**\", \"b\"]",
+            "plumb.toml": "ignored = [\"Generated/**\", \"b\"]",
             "Generated/a.toy": "",
             "Generated/deep/a.toy": "",
-            "a/lint.toml": "ignored = [\"*.toy\"]",
+            "a/plumb.toml": "ignored = [\"*.toy\"]",
             "a/a.toy": "",
             "a/b/a.toy": "",
             "b/a.toy": ""
@@ -154,9 +156,9 @@ struct ConfigurationTreeTests {
     func passesOverIgnoredConfiguration() throws {
         // Given
         let tree = tree([
-            "lint.toml": "ignored = [\"a/**\"]\nrules.word-ban = { word = \"one\" }",
-            "a/lint.toml": "this is no TOML",
-            "a/b/lint.toml": "ignored = [\"../../c.txt\"]\nrules.word-ban = { word = \"two\" }",
+            "plumb.toml": "ignored = [\"a/**\"]\nrules.word-ban = { word = \"one\" }",
+            "a/plumb.toml": "this is no TOML",
+            "a/b/plumb.toml": "ignored = [\"../../c.txt\"]\nrules.word-ban = { word = \"two\" }",
             "a/b/c.txt": "",
             "c.txt": ""
         ])
@@ -165,15 +167,15 @@ struct ConfigurationTreeTests {
         let sut = try ConfigurationTree(of: tree, style: style)
         
         // Then
-        #expect(sut.setting(of: "word-ban", at: .path("a/b/c.txt"))?.configuration == "lint.toml")
-        #expect(sut.ignored == ["a/lint.toml", "a/b/lint.toml", "a/b/c.txt"])
+        #expect(sut.setting(of: "word-ban", at: .path("a/b/c.txt"))?.configuration == "plumb.toml")
+        #expect(sut.ignored == ["a/plumb.toml", "a/b/plumb.toml", "a/b/c.txt"])
     }
     
     @Test("A configuration that ignores itself holds, and its file is ignored")
     func holdsWhenIgnoringItself() throws {
         // Given
         let tree = tree([
-            "a/lint.toml": "ignored = [\"**\"]\nrules.word-ban = \"standard\"",
+            "a/plumb.toml": "ignored = [\"**\"]\nrules.word-ban = \"standard\"",
             "a/a.txt": "",
             "b.txt": ""
         ])
@@ -182,15 +184,15 @@ struct ConfigurationTreeTests {
         let sut = try ConfigurationTree(of: tree, style: style)
         
         // Then
-        #expect(sut.ignored == ["a/lint.toml", "a/a.txt"])
-        #expect(sut.setting(of: "word-ban", at: .path("a"))?.configuration == "a/lint.toml")
+        #expect(sut.ignored == ["a/plumb.toml", "a/a.txt"])
+        #expect(sut.setting(of: "word-ban", at: .path("a"))?.configuration == "a/plumb.toml")
     }
     
     @Test("A folder all of whose files are ignored is no source root")
     func findsNoRootInIgnoredFolder() {
         // Given
         let tree = tree([
-            "lint.toml": "ignored = [\"Sources/Old/**\"]\nsource_roots = [\"Sources/Old\"]",
+            "plumb.toml": "ignored = [\"Sources/Old/**\"]\nsource_roots = [\"Sources/Old\"]",
             "Sources/Old/a.toy": ""
         ])
         let sut = ConfigurationTree.self
@@ -199,7 +201,7 @@ struct ConfigurationTreeTests {
         let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, style: style) }
         
         // Then
-        #expect(error?.description == "lint.toml: no folder is the source root `Sources/Old`")
+        #expect(error?.description == "plumb.toml: no folder is the source root `Sources/Old`")
     }
     
     // MARK: - Public

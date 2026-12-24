@@ -122,14 +122,14 @@ struct StyleValidatorTests {
             folders = ["b \\"c\\"", ".", "./commit:1a"]
             names = { "a.b" = 1.0, c = -2.5 }
             """
-        let tree = WorkingTree(files: [File(path: "a/lint.toml", text: text), File(path: "a/b.txt", text: "")])
+        let tree = WorkingTree(files: [File(path: "a/plumb.toml", text: text), File(path: "a/b.txt", text: "")])
         
         // When
         let configurations = try ConfigurationTree(of: tree, style: style)
         let sut = try #require(configurations.setting(of: "folder-ban", at: .path("a/b.txt")))
         
         // Then
-        #expect(sut.configuration == "a/lint.toml")
+        #expect(sut.configuration == "a/plumb.toml")
         #expect(sut.setting.text(of: "folder-ban", in: "a") == text)
         #expect(try SettingForm(of: FolderBan.self).keys == ["folders", "names"])
         #expect(try SettingForm(of: WordBan.self).standard == ["word": "\"bad\""])

@@ -36,7 +36,7 @@ struct LinterTests {
         func findings(in file: File) -> [Finding] {
             let edits: [TextEdit] = switch kind {
             case .none: []
-            case .otherFile: [edit(1 ..< 2, at: "lint.toml")]
+            case .otherFile: [edit(1 ..< 2, at: "plumb.toml")]
             case .tooFar: [edit(2 ..< 5, at: file.path)]
             case .halfCharacter: [edit(0 ..< 1, at: file.path)]
             case .touching: [edit(0 ..< 2, at: file.path), edit(2 ..< 2, at: file.path)]
@@ -99,7 +99,7 @@ struct LinterTests {
     func judgesEveryContent() throws {
         // Given
         let contents = contents([
-            "lint.toml": "source_roots = [\"Sources/*\"]",
+            "plumb.toml": "source_roots = [\"Sources/*\"]",
             "Sources/App/Page.toy": "good\n  bad one\nbad two"
         ])
         let sut = try Linter(style: style)
@@ -151,10 +151,10 @@ struct LinterTests {
     func judgesByFolder() throws {
         // Given
         let contents = contents([
-            "lint.toml": "rules.word-ban = { word = \"one\" }",
-            "a/lint.toml": "rules.word-ban = { word = \"two\" }",
-            "a/b/lint.toml": "rules.commit-title = \"standard\"",
-            "a/b/c/lint.toml": "rules.word-ban = \"standard\"",
+            "plumb.toml": "rules.word-ban = { word = \"one\" }",
+            "a/plumb.toml": "rules.word-ban = { word = \"two\" }",
+            "a/b/plumb.toml": "rules.commit-title = \"standard\"",
+            "a/b/c/plumb.toml": "rules.word-ban = \"standard\"",
             "text.txt": "one\ntwo\nbad",
             "a/text.txt": "one\ntwo\nbad",
             "a/b/text.txt": "one\ntwo\nbad",
@@ -176,9 +176,9 @@ struct LinterTests {
     func turnsOnAndOff() throws {
         // Given
         let contents = contents([
-            "lint.toml": "rules.word-ban = { off = \"It is old.\" }",
-            "a/lint.toml": "rules.word-ban = \"standard\"",
-            "a/b/lint.toml": "rules.word-ban = { off = \"It is old.\" }",
+            "plumb.toml": "rules.word-ban = { off = \"It is old.\" }",
+            "a/plumb.toml": "rules.word-ban = \"standard\"",
+            "a/b/plumb.toml": "rules.word-ban = { off = \"It is old.\" }",
             "text.txt": "bad",
             "a/text.txt": "bad",
             "a/b/text.txt": "bad"
@@ -197,7 +197,7 @@ struct LinterTests {
     func judgesWhereValuesAre() throws {
         // Given
         let contents = contents([
-            "a/lint.toml": "[rules.folder-ban]\nfolders = [\"b\"]\nnames = {}",
+            "a/plumb.toml": "[rules.folder-ban]\nfolders = [\"b\"]\nnames = {}",
             "a/b/text.txt": "",
             "b/text.txt": ""
         ])
@@ -215,8 +215,8 @@ struct LinterTests {
     func judgesContentByRoot() throws {
         // Given
         let contents = contents([
-            "lint.toml": "rules.commit-title = { limit = 100 }",
-            "a/lint.toml": "rules.commit-title = { limit = 1 }"
+            "plumb.toml": "rules.commit-title = { limit = 100 }",
+            "a/plumb.toml": "rules.commit-title = { limit = 1 }"
         ])
         let sut = try Linter(style: style)
         
@@ -232,13 +232,13 @@ struct LinterTests {
     func hidesExcluded() throws {
         // Given
         let contents = contents([
-            "lint.toml": """
+            "plumb.toml": """
                 [[exclusions]]
                 rule = "commit-title"
                 path = "commit:2b"
                 reason = "It is pushed."
                 """,
-            "a/lint.toml": """
+            "a/plumb.toml": """
                 [[exclusions]]
                 rule = "word-ban"
                 path = "**/*.txt"
@@ -260,7 +260,7 @@ struct LinterTests {
         let report = try sut.report(on: contents)
         
         // Then
-        let places = report.diagnostics.map(\.location.description).filter { !$0.contains("lint.toml") }
+        let places = report.diagnostics.map(\.location.description).filter { !$0.contains("plumb.toml") }
         #expect(places == ["a/text.txt:2", "text.txt:1"])
         #expect(report.judgements.map(\.hidden) == [1, 0, 3])
         #expect(report.unused.isEmpty)
@@ -270,7 +270,7 @@ struct LinterTests {
     func readsLineText() throws {
         // Given
         let contents = contents([
-            "lint.toml": """
+            "plumb.toml": """
                 [[exclusions]]
                 rule = "word-ban"
                 path = "*.txt"
@@ -287,7 +287,7 @@ struct LinterTests {
         
         // Then
         #expect(report.diagnostics.filter { $0.rule == "word-ban" }.map(\.location.description) == [
-            "b.txt:1", "lint.toml:4"
+            "b.txt:1", "plumb.toml:4"
         ])
     }
     
@@ -296,8 +296,8 @@ struct LinterTests {
         // Given
         let exclusion = "rule = \"word-ban\"\nreason = \"It is old.\"\npath ="
         let contents = contents([
-            "lint.toml": "[[exclusions]]\n\(exclusion) \"b.txt\"",
-            "a/lint.toml": """
+            "plumb.toml": "[[exclusions]]\n\(exclusion) \"b.txt\"",
+            "a/plumb.toml": """
                 ignored = ["*.log", "a/text.txt", "good.txt", "good.*"]
 
                 [[exclusions]]
@@ -324,11 +324,11 @@ struct LinterTests {
         
         // Then
         #expect(report.unused.map { "\($0.configuration) \($0.rule?.text ?? "ignored") \($0.pattern)" } == [
-            "a/lint.toml ignored *.log",
-            "a/lint.toml ignored a/text.txt",
-            "a/lint.toml word-ban text.txt",
-            "a/lint.toml word-ban good.txt",
-            "lint.toml word-ban b.txt"
+            "a/plumb.toml ignored *.log",
+            "a/plumb.toml ignored a/text.txt",
+            "a/plumb.toml word-ban text.txt",
+            "a/plumb.toml word-ban good.txt",
+            "plumb.toml word-ban b.txt"
         ])
         #expect(report.unused.map(\.text) == [nil, nil, "bad three", nil, nil])
         #expect(report.hasErrors)
@@ -348,7 +348,7 @@ struct LinterTests {
             path = "gone.txt"
             reason = "It is old."
             """
-        let contents = ContentSet([WorkingTree(files: [File(path: "lint.toml", text: text)])])
+        let contents = ContentSet([WorkingTree(files: [File(path: "plumb.toml", text: text)])])
         let sut = try Linter(style: style)
         
         // When
@@ -363,7 +363,7 @@ struct LinterTests {
     func tellsUnrooted() throws {
         // Given
         let contents = contents([
-            "lint.toml": "source_roots = [\"Sources/*\"]\nignored = [\"Old/**\"]",
+            "plumb.toml": "source_roots = [\"Sources/*\"]\nignored = [\"Old/**\"]",
             "Sources/App/Page.toy": "good",
             "Package.toy": "bad",
             "Old/broken.toy": "bad",
@@ -383,14 +383,14 @@ struct LinterTests {
     
     @Test("A fix that is none is refused, and with it the run", arguments: [
         ("none", "it has no edits"),
-        ("otherFile", "it edits lint.toml and not the file it is about"),
+        ("otherFile", "it edits plumb.toml and not the file it is about"),
         ("tooFar", "it edits what the file does not have"),
         ("halfCharacter", "it edits what the file does not have"),
         ("touching", "two of its edits touch")
     ])
     func refusesInvalidFix(kind: String, reason: String) throws {
         // Given
-        let contents = contents(["a.txt": "éa", "lint.toml": "rules.stray = { kind = \"\(kind)\" }"])
+        let contents = contents(["a.txt": "éa", "plumb.toml": "rules.stray = { kind = \"\(kind)\" }"])
         let sut = try Linter(style: Style(languages: [], rules: [Stray.self]))
         
         // When
@@ -433,9 +433,9 @@ struct LinterTests {
     func narrows() throws {
         // Given
         let contents = ContentSet([log, WorkingTree(files: [
-            File(path: "a/lint.toml", text: "ignored = [\"*.log\"]"),
+            File(path: "a/plumb.toml", text: "ignored = [\"*.log\"]"),
             File(path: "a/text.toy", text: "bad"),
-            File(path: "ab/lint.toml", text: "ignored = [\"*.log\"]"),
+            File(path: "ab/plumb.toml", text: "ignored = [\"*.log\"]"),
             File(path: "ab/text.toy", text: "bad")
         ])])
         let sut = try Linter(style: style)
@@ -446,7 +446,7 @@ struct LinterTests {
         
         // Then
         #expect(report.diagnostics.map(\.location.description) == ["a/text.toy:1"])
-        #expect(report.unused.map(\.configuration) == ["a/lint.toml"])
+        #expect(report.unused.map(\.configuration) == ["a/plumb.toml"])
         #expect(report.unrooted == ["a/text.toy"])
         #expect(report.judgements == whole.judgements)
         #expect(whole.narrowed(to: [.root]).diagnostics == whole.diagnostics)

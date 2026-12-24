@@ -119,7 +119,7 @@ struct ConfigurationTests {
             """
         
         // When
-        let sut = try Configuration(File(path: "lint.toml", text: text), style: style)
+        let sut = try Configuration(File(path: "plumb.toml", text: text), style: style)
         
         // Then
         guard
@@ -150,7 +150,7 @@ struct ConfigurationTests {
         let text = ""
         
         // When
-        let sut = try Configuration(File(path: "lint.toml", text: text), style: style)
+        let sut = try Configuration(File(path: "plumb.toml", text: text), style: style)
         
         // Then
         #expect(sut.sourceRoots.isEmpty)
@@ -223,7 +223,7 @@ struct ConfigurationTests {
         let error = #expect(throws: ConfigurationError.self) { try sut.init(file(text), style: style) }
         
         // Then
-        #expect(error?.description == "a/lint.toml: \(expected)")
+        #expect(error?.description == "a/plumb.toml: \(expected)")
     }
     
     @Test("The text of a line is asked for beside a path alone, since only a file has lines")
@@ -234,11 +234,11 @@ struct ConfigurationTests {
         
         // When
         let error = #expect(throws: ConfigurationError.self) {
-            try sut.init(File(path: "lint.toml", text: text), style: style)
+            try sut.init(File(path: "plumb.toml", text: text), style: style)
         }
         
         // Then
-        #expect(error?.description == "lint.toml: `exclusions[0].text`: `commit:1a` is no file and has no lines")
+        #expect(error?.description == "plumb.toml: `exclusions[0].text`: `commit:1a` is no file and has no lines")
     }
     
     @Test("White space is space, tab and carriage return, so a reason of anything else is one")
@@ -287,7 +287,7 @@ struct ConfigurationTests {
         }
         
         // Then
-        #expect(error?.description == "a/lint.toml: \(expected)")
+        #expect(error?.description == "a/plumb.toml: \(expected)")
     }
     
     @Test("What is not TOML is an error at its line", arguments: [
@@ -306,12 +306,12 @@ struct ConfigurationTests {
         
         // Then
         #expect(error?.line == expected)
-        #expect(error?.path == "a/lint.toml")
+        #expect(error?.path == "a/plumb.toml")
     }
     
     // MARK: - Public
     // MARK: - Private
     private func file(_ text: String) -> File {
-        File(path: "a/lint.toml", text: text)
+        File(path: "a/plumb.toml", text: text)
     }
 }

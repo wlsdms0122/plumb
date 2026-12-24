@@ -66,7 +66,7 @@ struct ExampleVerifierTests {
                 Example(
                     ["a.txt": "one"],
                     configuration: "rules.unset = { word = \"one\" }",
-                    findings: [Location("a.txt", line: 1), Location("lint.toml", line: 1)]
+                    findings: [Location("a.txt", line: 1), Location("plumb.toml", line: 1)]
                 ),
                 Example(["a.txt": "one"])
             ]
@@ -198,7 +198,7 @@ struct ExampleVerifierTests {
             "growing, example 1: after 100 rounds there is still something to fix, by growing",
             "unreadable, example 1: commit: is unread: the repository was given no CommitLog",
             "unreadable, example 1: it shows the rule nothing to judge",
-            "unreadable, example 2: lint.toml: there is no key `ruels`",
+            "unreadable, example 2: plumb.toml: there is no key `ruels`",
             "meddling, example 1: a finding has a fix, and a warning leaves it open whether anything is wrong"
         ])
     }

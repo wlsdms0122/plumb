@@ -18,7 +18,7 @@ struct RootSource: Rule {
             """,
         limitation: """
             It cannot tell a source that has to stand in the root. One that does is named under `[[exclusions]]` in \
-            `lint.toml`, with the reason.
+            `plumb.toml`, with the reason.
             """,
         severity: .error,
         examples: [

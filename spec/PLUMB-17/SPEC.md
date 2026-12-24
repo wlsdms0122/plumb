@@ -27,7 +27,7 @@ A style is refused when two of its rules have one name, when a name is not a [ru
 
 ### An executable
 
-An executable is the [commands](../PLUMB-16/SPEC.md) given a style. It has its own name, which stands where `plumb` does on the command line, and in everything else the commands are the same: what they take, what they print, how they exit, and `lint.toml` as the file they read.
+An executable is the [commands](../PLUMB-16/SPEC.md) given a style. It has its own name, which stands where `plumb` does on the command line, and in everything else the commands are the same: what they take, what they print, how they exit, and `plumb.toml` as the file they read.
 
 What an executable judges by is what it was built with. Nothing is loaded when it runs.
 
