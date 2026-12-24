@@ -19,7 +19,7 @@ struct FixCommand: Command {
     
     // MARK: - Initializer
     // MARK: - Public
-    func run(_ arguments: Arguments, linter: Linter, in folder: URL) throws -> CommandResult {
+    func run(_ arguments: ArgumentList, linter: Linter, in folder: URL) throws -> CommandResult {
         let project = try Project(around: folder)
         let paths = try arguments.operands.map(project.path)
         let result = try Fixer(linter: linter).fix(project.contents, at: paths)

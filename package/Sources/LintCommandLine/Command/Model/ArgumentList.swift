@@ -1,12 +1,12 @@
 //
-//  Arguments.swift
+//  ArgumentList.swift
 //  LintCommandLine
 //
 //  Created by JSilver on 12/24/26.
 //
 
 /// The words after the name of a command. After `--` none is an option.
-struct Arguments: Hashable {
+struct ArgumentList: Hashable {
     // MARK: - Property
     let operands: [String]
     let options: Set<String>
