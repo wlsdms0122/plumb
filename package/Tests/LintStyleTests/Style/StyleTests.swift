@@ -6,10 +6,10 @@
 //
 
 import Foundation
-import Testing
 import Lint
 import LintStyle
 import LintTestSupport
+import Testing
 
 @Suite("Style.jsilver")
 struct StyleTests {

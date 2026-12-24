@@ -72,13 +72,13 @@ struct ForceUnwrap: Rule {
         switch mark.parent?.kind {
         case .forceUnwrapExpr:
             "it is unwrapped by force; hand on the value where it was found, or `guard let` and throw"
-            
+        
         case .tryExpr:
             "`try!` ends the process on an error; let the error through with `try`"
-            
+        
         case .asExpr, .unresolvedAsExpr:
             "`as!` ends the process on another type; hand the type on, or `guard let` with `as?` and throw"
-            
+        
         default:
             nil
         }

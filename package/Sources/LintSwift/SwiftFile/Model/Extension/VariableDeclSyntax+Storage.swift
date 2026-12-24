@@ -14,12 +14,12 @@ extension VariableDeclSyntax {
             switch binding.accessorBlock?.accessors {
             case nil:
                 true
-                
+            
             case let .accessors(accessors):
                 accessors.allSatisfy { accessor in
                     [.keyword(.willSet), .keyword(.didSet)].contains(accessor.accessorSpecifier.tokenKind)
                 }
-                
+            
             case .getter:
                 false
             }

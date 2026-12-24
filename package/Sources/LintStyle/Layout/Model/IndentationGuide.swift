@@ -62,15 +62,18 @@ struct IndentationGuide {
         return own == above ? own : nil
     }
     
-    /// How far in the lines inside `pair` begin, or none where the file does not settle it: the first item is on the
-    /// line of the bracket, or is not where it should be itself.
+    /// How far in the lines inside `pair` begin, those of a `switch` being its labels, or none where the file does not
+    /// settle it: the first item is on the line of the bracket, or is not where it should be itself.
     func innerWidth(of pair: BracketPair) -> Int? {
         guard let outer = outerWidth(of: pair) else { return nil }
         
-        if let cases = pair.opening.parent?.as(SwitchExprSyntax.self)?.cases, let first = cases.first {
+        if let cases = pair.opening.parent?.as(SwitchExprSyntax.self)?.cases, !cases.isEmpty {
+            // An `#if` around labels does not tell where they stand.
+            guard let first = cases.lazy.compactMap({ $0.as(SwitchCaseSyntax.self) }).first else { return nil }
+            
             let label = width(of: first)
             
-            return file.startsLine(first) && [outer, outer + Self.step].contains(label) ? label + Self.step : nil
+            return file.startsLine(first) && [outer, outer + Self.step].contains(label) ? label : nil
         }
         let items = items(in: pair)
         guard let first = items.first else { return outer + Self.step }

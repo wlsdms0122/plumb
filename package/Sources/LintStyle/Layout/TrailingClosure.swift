@@ -82,10 +82,10 @@ struct TrailingClosure: Rule {
             switch node.kind {
             case .labeledExpr, .arrayElement, .dictionaryElement, .codeBlockItem, .memberBlockItem:
                 return false
-                
+            
             case .conditionElement, .whereClause, .forStmt, .switchExpr, .repeatStmt, .catchItem, .switchCaseItem:
                 return true
-                
+            
             default:
                 continue
             }

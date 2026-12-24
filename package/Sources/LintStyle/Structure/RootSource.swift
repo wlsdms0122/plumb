@@ -16,6 +16,10 @@ struct RootSource: Rule {
             The root is the whole unit and no concept of it. A source right in it says of itself only that it is \
             somewhere in the unit, though it is the one of a concept as much as any other.
             """,
+        limitation: """
+            It cannot tell a source that has to stand in the root. One that does is named under `[[exclusions]]` in \
+            `lint.toml`, with the reason.
+            """,
         severity: .error,
         examples: [
             Example(

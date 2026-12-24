@@ -10,119 +10,210 @@ import LintSwift
 import SwiftSyntax
 
 struct ImportOrder: Rule {
-    /// Where a module comes from, in the order they are imported.
-    private enum Origin: Int {
-        case foundation
-        case platform
-        case repository
-        /// Another package, or a module of the platform that is not among those known here.
-        case unknown
+    /// An import on lines of its own.
+    private struct Entry {
+        let declaration: ImportDeclSyntax
+        let module: String
+        /// Its lines and those of the comment right above it.
+        let lines: ClosedRange<Int>
+        
+        var key: String { module.lowercased() }
     }
     
     // MARK: - Property
     static let description = RuleDescription(
         name: "import-order",
-        sentence: "`Foundation` is imported first, then the modules of Apple, then those of the repository.",
-        reason: "The imports go from what every file can stand on to what is this repository's own.",
+        sentence: "Imports follow each other in the order of the alphabet, by the names of their modules.",
+        reason: """
+            Each has one place whoever adds it, and is found without reading them all. An order by where a module \
+            comes from would have to know that of every module.
+            """,
         limitation: """
-            The modules of the repository are told by the names of its source roots and by `@testable`. One that is \
-            neither of these nor a common one of Apple is only held to come after `Foundation`, so that the modules of \
-            other packages come last is not looked at. Nor is an import inside `#if`, or the order within one kind.
+            Capitals make no difference, nor do attributes, access levels and what an import picks out of its module, \
+            so imports of one module stay as they stand. A blank line, an `#if` and other code each part the imports \
+            above from those below, and each part has an order of its own. An import that shares its line is passed \
+            over, and so is one with a comment behind it that goes on below.
             """,
         severity: .error,
         examples: [
             Example(
                 [
-                    "Sources/App/Page/Page.swift": "import AppCore\nimport SwiftUI\nimport Yams\nimport Foundation",
-                    "Sources/AppCore/Leaf/Leaf.swift": "struct Leaf {}",
-                    "Tests/AppTests/Page/PageTests.swift": "@testable import App\nimport Testing"
+                    "Sources/App/Page/Page.swift": """
+                        import Foundation
+                        import SwiftUI
+                        import AppCore
+                        @testable import App
+                        import Combine
+                        """
                 ],
-                configuration: "source_roots = [\"Sources/*\", \"Tests/*\"]",
                 findings: [
-                    Location("Sources/App/Page/Page.swift", line: 2),
+                    Location("Sources/App/Page/Page.swift", line: 3),
                     Location("Sources/App/Page/Page.swift", line: 4),
-                    Location("Tests/AppTests/Page/PageTests.swift", line: 2)
+                    Location("Sources/App/Page/Page.swift", line: 5)
+                ],
+                fixed: [
+                    "Sources/App/Page/Page.swift": """
+                        @testable import App
+                        import AppCore
+                        import Combine
+                        import Foundation
+                        import SwiftUI
+                        """
                 ]
             ),
             Example(
                 [
                     "Sources/App/Page/Page.swift": """
-                        import struct Foundation.URL
-                        import SwiftUI
-                        import Combine
-                        import AppCore
+                        //
+                        //  Page.swift
+                        //
+                        import UIKit
+                        // Reads the settings.
+                        /* It is the only
+                           one. */
+                        import struct Foundation.URL // Never a path.
+                        import func Darwin.open
+
+                        import Yams
+                        import AVFoundation
+                        #if DEBUG
+                            import OSLog
+                            @_exported
+                            import Combine
+                        #endif
+                        import os
+                        import AppKit
+                        """
+                ],
+                findings: [
+                    Location("Sources/App/Page/Page.swift", line: 8),
+                    Location("Sources/App/Page/Page.swift", line: 9),
+                    Location("Sources/App/Page/Page.swift", line: 12),
+                    Location("Sources/App/Page/Page.swift", line: 15),
+                    Location("Sources/App/Page/Page.swift", line: 19)
+                ],
+                fixed: [
+                    "Sources/App/Page/Page.swift": """
+                        //
+                        //  Page.swift
+                        //
+                        import func Darwin.open
+                        // Reads the settings.
+                        /* It is the only
+                           one. */
+                        import struct Foundation.URL // Never a path.
+                        import UIKit
+
+                        import AVFoundation
                         import Yams
                         #if DEBUG
-                        import OSLog
+                            @_exported
+                            import Combine
+                            import OSLog
                         #endif
-                        """,
-                    "Sources/App/Page/Side.swift": "import Yams\nimport SwiftUI\nimport AppCore",
-                    "Sources/AppCore/Leaf/Leaf.swift": "struct Leaf {}"
-                ],
-                configuration: "source_roots = [\"Sources/*\"]"
-            )
+                        import AppKit
+                        import os
+                        """
+                ]
+            ),
+            Example([
+                "Sources/App/Page/Page.swift": """
+                    import AVFoundation
+                    import os
+                    import OSLog
+                    import struct SwiftUI.Color
+                    import SwiftUI
+
+                    @testable import App
+                    """,
+                "Sources/App/Page/Leaf.swift": "import Yams; import Combine\nimport AppCore",
+                "Sources/App/Page/Side.swift": "import Yams\nimport Combine /* It is\n   here. */\nimport AppCore"
+            ])
         ]
     )
     
     static let standard: ImportOrder? = ImportOrder()
     
-    /// The common modules that come with the platforms of Apple. One left out makes the rule silent and not wrong.
-    private static let platform: Set<String> = [
-        "Accelerate", "Accessibility", "ActivityKit", "AppIntents", "AppKit", "ApplicationServices", "AVFoundation",
-        "AVKit", "BackgroundTasks", "CFNetwork", "Charts", "CloudKit", "Combine", "Compression", "Contacts",
-        "CoreAudio", "CoreBluetooth", "CoreData", "CoreFoundation", "CoreGraphics", "CoreHaptics", "CoreImage",
-        "CoreLocation", "CoreMedia", "CoreML", "CoreMotion", "CoreServices", "CoreSpotlight", "CoreText", "CoreVideo",
-        "CryptoKit", "Darwin", "Dispatch", "EventKit", "ImageIO", "IOKit", "JavaScriptCore", "LocalAuthentication",
-        "MachO", "MapKit", "MediaPlayer", "MessageUI", "Metal", "MetalKit", "NaturalLanguage", "Network", "ObjectiveC",
-        "Observation", "os", "OSLog", "PDFKit", "Photos", "PhotosUI", "QuartzCore", "QuickLook", "RealityKit",
-        "SafariServices", "SceneKit", "Security", "ServiceManagement", "SpriteKit", "StoreKit", "SwiftData", "SwiftUI",
-        "Synchronization", "SystemConfiguration", "Testing", "UIKit", "UniformTypeIdentifiers", "UserNotifications",
-        "Vision", "WebKit", "WidgetKit", "XCTest", "XPC"
-    ]
-    
     // MARK: - Initializer
     // MARK: - Public
     func findings(in file: SwiftFile) -> [Finding] {
-        let imports = file.tree.statements.compactMap { statement in
-            statement.item.as(ImportDeclSyntax.self).flatMap { declaration in
-                declaration.path.first.map { (declaration: declaration, module: $0.name.text) }
+        file.nodes(CodeBlockItemListSyntax.self)
+            .flatMap { runs(in: $0, of: file) }
+            .flatMap { findings(in: $0, of: file) }
+    }
+    
+    // MARK: - Private
+    /// The imports among `statements`, parted where one is not on the line after another.
+    private func runs(in statements: CodeBlockItemListSyntax, of file: SwiftFile) -> [[Entry]] {
+        statements.compactMap { entry(of: $0, in: file) }.reduce(into: []) { runs, entry in
+            if let last = runs.last?.last, last.lines.upperBound + 1 == entry.lines.lowerBound {
+                runs[runs.count - 1].append(entry)
+            } else {
+                runs.append([entry])
             }
         }
-        let origins = imports.map { origin(of: $0.module, importedBy: $0.declaration, in: file) }
+    }
+    
+    private func entry(of statement: CodeBlockItemSyntax, in file: SwiftFile) -> Entry? {
+        guard
+            let declaration = statement.item.as(ImportDeclSyntax.self),
+            let module = declaration.path.first?.name.text,
+            let opening = declaration.firstToken(viewMode: .sourceAccurate),
+            isAlone(declaration, in: file)
+        else { return nil }
         
-        return imports.indices.compactMap { index in
-            guard
-                let late = imports.indices.prefix(index).first(where: { isAfter(origins[$0], origins[index]) })
-            else { return nil }
-            
-            let module = imports[index].module
+        let line = file.line(of: declaration)
+        var top = line
+        for comment in IndentationGuide(file: file).comments(before: opening).reversed()
+            where comment.upperBound + 1 == top {
+            top = comment.lowerBound
+        }
+        
+        // What a file opens with is about the file, or for a tool that reads its first line.
+        return Entry(
+            declaration: declaration,
+            module: module,
+            lines: (top == 1 ? line : top) ... file.lastLine(of: declaration)
+        )
+    }
+    
+    /// Whether nothing but a comment that ends there is on the lines of `declaration` beside it.
+    private func isAlone(_ declaration: ImportDeclSyntax, in file: SwiftFile) -> Bool {
+        let next = declaration.lastToken(viewMode: .sourceAccurate)?.nextToken(viewMode: .sourceAccurate)
+        let rest = (declaration.trailingTrivia + (next?.leadingTrivia ?? [])).prefix { !$0.isNewline }
+        let end = rest.reduce(declaration.endPositionBeforeTrailingTrivia) { $0 + $1.sourceLength }
+        let last = file.lastLine(of: declaration)
+        let isLast = next.map { $0.tokenKind == .endOfFile || file.line(of: $0) > last } ?? true
+        
+        return file.startsLine(declaration) && file.line(at: end) == last && isLast
+    }
+    
+    private func findings(in run: [Entry], of file: SwiftFile) -> [Finding] {
+        let fix = fix(run, in: file)
+        
+        return run.indices.compactMap { index in
+            guard let other = run.prefix(index).first(where: { $0.key > run[index].key }) else { return nil }
             
             return Finding(
-                file.location(of: imports[index].declaration),
-                """
-                `\(module)` is imported after `\(imports[late].module)`; put it above, `Foundation` before the \
-                modules of Apple and those before the repository's own
-                """
+                file.location(of: run[index].declaration),
+                "`\(run[index].module)` is imported after `\(other.module)`; put it above, as the alphabet has them",
+                fix: fix
             )
         }
     }
     
-    // MARK: - Private
-    /// Whether what is of `origin` belongs below what is of `other`. Of one that is unknown only `Foundation` is known
-    /// to be above it.
-    private func isAfter(_ origin: Origin, _ other: Origin) -> Bool {
-        guard origin != .unknown, other != .unknown else { return origin == .unknown && other == .foundation }
-        
-        return origin.rawValue > other.rawValue
-    }
-    
-    private func origin(of module: String, importedBy declaration: ImportDeclSyntax, in file: SwiftFile) -> Origin {
-        switch module {
-        case "Foundation": .foundation
-        case _ where declaration.attributes.attribute(named: "testable") != nil: .repository
-        case _ where file.units.contains(module): .repository
-        case _ where Self.platform.contains(module): .platform
-        default: .unknown
+    /// Puts the imports of `run` in order, each with its comments, and leaves the ends of the lines as they are.
+    private func fix(_ run: [Entry], in file: SwiftFile) -> Fix {
+        let ranges = run.map { entry in
+            let start = file.offset(ofLine: entry.lines.lowerBound)
+            let end = file.offset(ofLine: entry.lines.upperBound) + file.text(ofLine: entry.lines.upperBound).utf8.count
+            
+            return start ..< end
         }
+        let order = run.indices.sorted { (run[$0].key, $0) < (run[$1].key, $1) }
+        
+        return Fix(zip(run.indices, order).filter { $0 != $1 }.map { index, other in
+            TextEdit(path: file.path, range: ranges[index], replacement: file.text(in: ranges[other]))
+        })
     }
 }

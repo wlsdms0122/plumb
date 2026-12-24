@@ -17,8 +17,6 @@ public struct SwiftFile: Subject {
     public let path: Path
     /// The source root it is in, or none.
     public let root: Path?
-    /// The names of the units of the repository, each that of its source root. By it a file imports another unit.
-    public let units: Set<String>
     /// Whether it is of the tests and no part of a program: it, or a file of its source root, imports a framework for
     /// tests, or it is in a folder `Tests`, where a package has its test targets and what they share.
     public let isTest: Bool
@@ -48,12 +46,11 @@ public struct SwiftFile: Subject {
     }
     
     // MARK: - Initializer
-    init(path: Path, root: Path?, units: Set<String>, text: String) {
+    init(path: Path, root: Path?, text: String) {
         let tree = Parser.parse(source: text)
         
         self.path = path
         self.root = root
-        self.units = units
         self.isTest = path.names.dropLast().contains("Tests") || Self.importsTestFramework(tree)
         self.text = text
         self.tree = tree
@@ -64,7 +61,6 @@ public struct SwiftFile: Subject {
     private init(test file: SwiftFile) {
         self.path = file.path
         self.root = file.root
-        self.units = file.units
         self.isTest = true
         self.text = file.text
         self.tree = file.tree
@@ -75,11 +71,8 @@ public struct SwiftFile: Subject {
     /// A file that is not Swift from beginning to end is unread.
     public static func read(from repository: Repository) throws(ReadFailure) -> ReadResult<SwiftFile> {
         let sources = try repository.sources(withExtensions: extensions)
-        let units = Set(repository.sourceRoots.map(\.name))
         let files = sources.subjects.compactMap { file in
-            file.text.map { text in
-                SwiftFile(path: file.path, root: repository.sourceRoot(of: file.path), units: units, text: text)
-            }
+            file.text.map { SwiftFile(path: file.path, root: repository.sourceRoot(of: file.path), text: $0) }
         }
         let broken = files.filter(\.tree.hasError).map { ReadFailure(place: $0.place, reason: "it has a syntax error") }
         let testRoots = Set(files.filter { importsTestFramework($0.tree) }.compactMap(\.root))

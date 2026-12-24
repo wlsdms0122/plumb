@@ -63,10 +63,10 @@ struct Pattern: Hashable, CustomStringConvertible {
         switch (form, place) {
         case let (.path(parts), .path(path)):
             path.isUnder(folder) && matches(path.names.dropFirst(folder.names.count), parts[...])
-            
+        
         case (.content, .content):
             place.text == text
-            
+        
         case (.path, .content), (.content, .path):
             false
         }
@@ -79,7 +79,7 @@ struct Pattern: Hashable, CustomStringConvertible {
         switch part {
         case .names:
             return (names.startIndex ... names.endIndex).contains { matches(names[$0...], parts.dropFirst()) }
-            
+        
         case let .name(pieces):
             guard let name = names.first else { return false }
             
@@ -93,7 +93,7 @@ struct Pattern: Hashable, CustomStringConvertible {
         switch piece {
         case .run:
             return matches(name, pieces.dropFirst()) || (!name.isEmpty && matches(name.dropFirst(), pieces))
-            
+        
         case let .character(character):
             return name.first == character && matches(name.dropFirst(), pieces.dropFirst())
         }

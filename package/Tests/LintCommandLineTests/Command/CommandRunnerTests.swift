@@ -6,10 +6,10 @@
 //
 
 import Foundation
-import Testing
 import Lint
 import LintCommandLine
 import LintTestSupport
+import Testing
 
 @Suite("CommandRunner")
 struct CommandRunnerTests {

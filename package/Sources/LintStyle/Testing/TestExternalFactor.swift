@@ -164,13 +164,13 @@ struct TestExternalFactor: Rule {
         switch name {
         case "asyncAfter":
             return (name, .clock)
-            
+        
         case "random", "randomElement", "shuffled", "shuffle":
             return isUnseeded(member) ? (name, .chance) : nil
-            
+        
         case "sleep" where isUntilCancelled(member):
             return nil
-            
+        
         default:
             let path = member.trimmedDescription
             

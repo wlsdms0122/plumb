@@ -6,9 +6,9 @@
 //
 
 import Foundation
-import Testing
 import Lint
 @testable import LintSwift
+import Testing
 
 @Suite("SwiftFile")
 struct SwiftFileTests {
@@ -72,7 +72,7 @@ struct SwiftFileTests {
     @Test("A node is found by its line and its bytes, comments and space aside")
     func locatesNodes() throws {
         // Given
-        let sut = SwiftFile(path: "a.swift", root: .root, units: [], text: "// 한글\n\nlet size = 1 // one\n")
+        let sut = SwiftFile(path: "a.swift", root: .root, text: "// 한글\n\nlet size = 1 // one\n")
         
         // When
         let statement = try #require(sut.tree.statements.first)
@@ -87,7 +87,7 @@ struct SwiftFileTests {
     func countsByteOrderMark() throws {
         // Given
         let file = File(path: "a.swift", bytes: Data([0xEF, 0xBB, 0xBF]) + Data("let size = 1\r\nlet width = 2".utf8))
-        let sut = SwiftFile(path: file.path, root: nil, units: [], text: try #require(file.text))
+        let sut = SwiftFile(path: file.path, root: nil, text: try #require(file.text))
         
         // When
         let statement = try #require(sut.tree.statements.last)
@@ -101,7 +101,7 @@ struct SwiftFileTests {
     @Test("A line begins with the spaces and tabs before its text, and a node starts it where it is the first there")
     func readsIndentation() throws {
         // Given
-        let sut = SwiftFile(path: "a.swift", root: nil, units: [], text: "// 한글\n \tload(한글,\n    ) // one\n\nopen()")
+        let sut = SwiftFile(path: "a.swift", root: nil, text: "// 한글\n \tload(한글,\n    ) // one\n\nopen()")
         
         // When
         let call = try #require(sut.tree.statements.first)
@@ -122,7 +122,7 @@ struct SwiftFileTests {
     func pairsBrackets() {
         // Given
         let text = "let sizes: Set<Int> = f([1 < 2], \"\\(g(1))\") { }"
-        let sut = SwiftFile(path: "a.swift", root: nil, units: [], text: text)
+        let sut = SwiftFile(path: "a.swift", root: nil, text: text)
         
         // When
         let pairs = sut.bracketPairs
@@ -145,7 +145,7 @@ struct SwiftFileTests {
     ])
     func tellsLineEnding(text: String, ending: String) {
         // Given
-        let sut = SwiftFile(path: "a.swift", root: nil, units: [], text: text)
+        let sut = SwiftFile(path: "a.swift", root: nil, text: text)
         
         // When
         let found = sut.lineEnding
@@ -157,7 +157,7 @@ struct SwiftFileTests {
     @Test("A line is read without its end, whichever it has, and the one after the last starts where the text ends")
     func readsLines() {
         // Given
-        let sut = SwiftFile(path: "a.swift", root: nil, units: [], text: "// 한글\r\n\nlet size = 1")
+        let sut = SwiftFile(path: "a.swift", root: nil, text: "// 한글\r\n\nlet size = 1")
         
         // When
         let lines = (1 ... 4).map(sut.text(ofLine:))

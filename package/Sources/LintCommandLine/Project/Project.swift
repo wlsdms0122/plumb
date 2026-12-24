@@ -55,12 +55,12 @@ struct Project {
             switch name {
             case ".":
                 continue
-                
+            
             case "..":
                 guard let parent = path.parent else { return nil }
                 
                 path = parent
-                
+            
             default:
                 path = path.appending(String(name))
             }

@@ -6,9 +6,9 @@
 //
 
 import Foundation
-import Testing
 import Lint
 import LintTestSupport
+import Testing
 
 @Suite("Folder")
 struct FolderTests {

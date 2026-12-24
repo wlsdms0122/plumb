@@ -118,7 +118,7 @@ struct MarkdownReader {
                 guard cursor.indentation < 4, cursor.content.hasPrefix(">") else { return index }
                 
                 passQuote(&cursor)
-                
+            
             case let .item(indentation):
                 guard cursor.isBlank || cursor.indentation >= indentation else { return index }
                 
@@ -142,23 +142,23 @@ struct MarkdownReader {
         switch mode {
         case .prose, .row:
             return false
-            
+        
         case .indented:
             guard cursor.isBlank || cursor.indentation >= 4 else { return false }
             
             isLast = false
-            
+        
         case let .fenced(fence):
             isLast = cursor.indentation < 4 && recognizer.isClosing(cursor.content, of: fence)
-            
+        
         case .formula:
             isLast = cursor.content.hasSuffix("$$")
-            
+        
         case .html(.blankLine):
             guard !cursor.isBlank else { return false }
             
             isLast = false
-            
+        
         case let .html(.text(text)):
             isLast = cursor.content.lowercased().contains(text)
         }
@@ -204,7 +204,7 @@ struct MarkdownReader {
         case .row where isInside && isPlain:
             extend(with: line(cursor, number: number))
             return true
-            
+        
         case .prose:
             if isInside, cursor.indentation < 4, recognizer.isUnderline(text) {
                 self.open = nil
@@ -221,7 +221,7 @@ struct MarkdownReader {
             
             extend(with: line(cursor, number: number))
             return true
-            
+        
         default:
             return false
         }
