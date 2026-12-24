@@ -5,7 +5,7 @@
 //  Created by JSilver on 12/24/26.
 //
 
-/// What a style has to say of a repository, and what its silence about the rest is worth.
+/// What the rules of a run have to say of a repository, and what their silence about the rest is worth.
 public struct Report: Sendable {
     // MARK: - Property
     /// By place and line, then by rule and message.

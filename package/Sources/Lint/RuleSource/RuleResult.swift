@@ -15,7 +15,7 @@ public struct RuleResult: Sendable {
     public let judged: Int
     /// Each stands at a place and a line that are there, and a fix of it can be applied.
     public let findings: [Finding]
-    /// What could not be read of its subjects.
+    /// What could not be read of its subjects and of what they are read from.
     public let failures: [ReadFailure]
     
     // MARK: - Initializer

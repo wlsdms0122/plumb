@@ -20,7 +20,7 @@ public enum StyleError: Error, Hashable, Sendable, CustomStringConvertible {
     case reservedKey(rule: RuleName, key: String)
     /// No property makes the key.
     case invalidKey(rule: RuleName, key: String)
-    /// The standard has nothing under the key, or what no value is, and it has something under another.
+    /// The standard has under the key what no value is, or nothing where it has something under another.
     case invalidStandard(rule: RuleName, key: String)
     
     // MARK: - Property

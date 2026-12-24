@@ -5,7 +5,7 @@
 //  Created by JSilver on 12/24/26.
 //
 
-/// Why the fixes of a style do not come to an end.
+/// Why the fixes of the rules of a run do not come to an end.
 public enum FixerError: Error, Equatable, CustomStringConvertible {
     /// There is something to fix after as many rounds as there are. The last one applied fixes of these rules.
     case fixesUnending(rules: [RuleName])

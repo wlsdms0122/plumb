@@ -10,7 +10,7 @@ public struct SettingForm: Sendable {
     // MARK: - Property
     /// In their order.
     public let keys: [String]
-    /// What the style gives under each key, as TOML writes it. Nothing where the rule has no standard.
+    /// What the standard gives under each key, as TOML writes it. Nothing where the rule has no standard.
     public let standard: [String: String]
     /// Whether the rule judges where no configuration gives it values.
     public let hasStandard: Bool
