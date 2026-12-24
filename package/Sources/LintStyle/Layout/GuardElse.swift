@@ -18,14 +18,10 @@ struct GuardElse: Rule {
             they take more than that one.
             """,
         reason: """
-            Under conditions on lines of their own, an `else` at the end of the last is lost. After those on one line, \
-            one that stands alone is a line that says nothing.
+            Behind conditions that take more than one line, an `else` at the end of the last is lost. After those on \
+            one line, one that stands alone is a line that says nothing.
             """,
-        limitation: """
-            One condition that takes more than one line, as a call does with its arguments under it, may have the \
-            `else` behind it or under it. A line is taken to have room for 120 characters, whatever `line-length` is \
-            told.
-            """,
+        limitation: "A line is taken to have room for 120 characters, whatever `line-length` is told.",
         severity: .error,
         examples: [
             Example(
@@ -36,12 +32,20 @@ struct GuardElse: Rule {
                             else { return }
                             guard let page = find(name),
                                 page.isOpen else { return }
+                            guard let leaf = page.leaf(
+                                at: 1
+                            ) else { return }
+                            guard leaf.words.allSatisfy({ word in
+                                word.isEmpty
+                            }) else { return }
                         }
                         """
                 ],
                 findings: [
                     Location("Sources/App/Page/Page.swift", line: 3),
-                    Location("Sources/App/Page/Page.swift", line: 5)
+                    Location("Sources/App/Page/Page.swift", line: 5),
+                    Location("Sources/App/Page/Page.swift", line: 8),
+                    Location("Sources/App/Page/Page.swift", line: 11)
                 ],
                 fixed: [
                     "Sources/App/Page/Page.swift": """
@@ -49,6 +53,14 @@ struct GuardElse: Rule {
                             guard let name else { return }
                             guard let page = find(name),
                                 page.isOpen
+                            else { return }
+                            guard let leaf = page.leaf(
+                                at: 1
+                            )
+                            else { return }
+                            guard leaf.words.allSatisfy({ word in
+                                word.isEmpty
+                            })
                             else { return }
                         }
                         """
@@ -119,7 +131,8 @@ struct GuardElse: Rule {
                         else { return }
                         guard let leaf = page.leaf(
                             at: 1
-                        ) else { return }
+                        )
+                        else { return }
                     }
                     """
             ])
@@ -156,24 +169,25 @@ struct GuardElse: Rule {
                 )
             }
             
-            if gap.hasLineBreak {
-                guard let edit = guide.edit(indenting: file.line(of: node.elseKeyword), by: width) else { return nil }
+            guard file.startsLine(node.elseKeyword) else {
+                let replacement = file.lineEnding + guide.spaces(width)
                 
                 return Finding(
+                    location,
+                    "the conditions take more than one line; put the `else` on the next, under the `guard`",
+                    fix: gap.isBlank
+                        ? Fix([TextEdit(path: file.path, range: gap.range, replacement: replacement)])
+                        : nil
+                )
+            }
+            
+            return guide.edit(indenting: file.line(of: node.elseKeyword), by: width).map { edit in
+                Finding(
                     location,
                     "the `else` stands under its `guard`; begin it with \(width) spaces",
                     fix: Fix([edit])
                 )
             }
-            guard node.conditions.count > 1 else { return nil }
-            
-            let replacement = file.lineEnding + guide.spaces(width)
-            
-            return Finding(
-                location,
-                "the conditions take more than one line; put the `else` on the next, under the `guard`",
-                fix: gap.isBlank ? Fix([TextEdit(path: file.path, range: gap.range, replacement: replacement)]) : nil
-            )
         }
     }
     
