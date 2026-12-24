@@ -6,9 +6,9 @@
 //
 
 import Foundation
-import Testing
 import Lint
 @testable import LintSwift
+import Testing
 
 @Suite("SwiftFile")
 struct SwiftFileTests {

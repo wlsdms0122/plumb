@@ -6,9 +6,9 @@
 //
 
 import Foundation
-import Testing
 @testable import Lint
 import LintTestSupport
+import Testing
 
 @Suite("WorkingTree")
 struct WorkingTreeTests {

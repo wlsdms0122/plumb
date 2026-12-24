@@ -6,10 +6,10 @@
 //
 
 import Foundation
-import Synchronization
-import Testing
 import Lint
 import LintTestSupport
+import Synchronization
+import Testing
 
 @Suite("Repository")
 struct RepositoryTests {

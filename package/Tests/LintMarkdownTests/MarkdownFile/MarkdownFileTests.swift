@@ -5,9 +5,9 @@
 //  Created by JSilver on 12/24/26.
 //
 
-import Testing
 import Lint
 import LintMarkdown
+import Testing
 
 @Suite("MarkdownFile")
 struct MarkdownFileTests {

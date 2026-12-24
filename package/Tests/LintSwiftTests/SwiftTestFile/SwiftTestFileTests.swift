@@ -5,10 +5,10 @@
 //  Created by JSilver on 12/24/26.
 //
 
-import Testing
 import Lint
 @testable import LintSwift
 import SwiftSyntax
+import Testing
 
 @Suite("SwiftTestFile")
 struct SwiftTestFileTests {

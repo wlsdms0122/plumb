@@ -5,8 +5,8 @@
 //  Created by JSilver on 12/24/26.
 //
 
-import Testing
 @testable import Lint
+import Testing
 
 @Suite("Value")
 struct ValueTests {

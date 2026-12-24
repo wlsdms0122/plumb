@@ -5,9 +5,9 @@
 //  Created by JSilver on 12/24/26.
 //
 
-import Testing
 import Lint
 import LintStyle
+import Testing
 
 @Suite("The fixes of the rules on marks")
 struct MarkFixTests {

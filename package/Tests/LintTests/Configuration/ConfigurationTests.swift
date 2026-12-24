@@ -5,9 +5,9 @@
 //  Created by JSilver on 12/24/26.
 //
 
-import Testing
 @testable import Lint
 import LintTestSupport
+import Testing
 
 @Suite("Configuration")
 struct ConfigurationTests {
