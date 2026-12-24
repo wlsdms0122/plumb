@@ -9,7 +9,8 @@ let package = Package(
     ],
     products: [
         .library(name: "Lint", targets: ["Lint"]),
-        .library(name: "LintSwift", targets: ["LintSwift"])
+        .library(name: "LintSwift", targets: ["LintSwift"]),
+        .library(name: "LintStyle", targets: ["LintStyle"])
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "604.0.0"),
@@ -25,8 +26,17 @@ let package = Package(
                 .product(name: "SwiftParser", package: "swift-syntax")
             ]
         ),
+        .target(
+            name: "LintStyle",
+            dependencies: [
+                "Lint",
+                "LintSwift",
+                .product(name: "SwiftSyntax", package: "swift-syntax")
+            ]
+        ),
         .target(name: "LintTestSupport", dependencies: ["Lint"], path: "Tests/LintTestSupport"),
         .testTarget(name: "LintTests", dependencies: ["Lint", "LintTestSupport"]),
-        .testTarget(name: "LintSwiftTests", dependencies: ["Lint", "LintSwift"])
+        .testTarget(name: "LintSwiftTests", dependencies: ["Lint", "LintSwift"]),
+        .testTarget(name: "LintStyleTests", dependencies: ["Lint", "LintSwift", "LintStyle", "LintTestSupport"])
     ]
 )
