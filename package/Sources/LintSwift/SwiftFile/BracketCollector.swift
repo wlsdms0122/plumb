@@ -28,12 +28,12 @@ final class BracketCollector: SyntaxVisitor {
         switch token.tokenKind {
         case .leftBrace, .leftParen, .leftSquare, .leftAngle:
             openings.append(token)
-            
+        
         case .rightBrace, .rightParen, .rightSquare, .rightAngle:
             if let opening = openings.popLast() {
                 pairs.append(BracketPair(opening: opening, closing: token))
             }
-            
+        
         default:
             break
         }

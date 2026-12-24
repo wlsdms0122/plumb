@@ -163,10 +163,10 @@ struct StrayDocumentation: Rule {
         switch placement {
         case let .declaration(declaration, isLocal):
             return isLocal && declaration.kind == .variableDecl
-            
+        
         case .unsettled:
             return false
-            
+        
         case .elsewhere:
             return true
         }

@@ -26,10 +26,10 @@ public enum Setting: Sendable {
             }
             
             self = .standard
-            
+        
         case let .table(entries) where entries["off"] != nil:
             self = .off(reason: try ValueTable(value, at: key, keys: ["off"]).reason("off"))
-            
+        
         case .table:
             let decoder = ValueDecoder(value, at: path, in: folder)
             let values = try decoder.decode(rule)
@@ -38,7 +38,7 @@ public enum Setting: Sendable {
             }
             
             self = .values(values)
-            
+        
         default:
             throw .invalidValue(key: key, reason: "it is \"standard\", a table of values or a table of `off`")
         }
@@ -50,10 +50,10 @@ public enum Setting: Sendable {
         switch self {
         case .standard:
             return "[rules]\n\(name) = \(Value.string("standard").text)"
-            
+        
         case let .off(reason):
             return "[rules.\(name)]\noff = \(Value.string(reason).text)"
-            
+        
         case let .values(rule):
             let entries = (try? ValueEncoder(in: folder).table(of: rule)) ?? [:]
             let lines = entries.sorted { $0.key < $1.key }.map { "\($0.key) = \($0.value.text)" }

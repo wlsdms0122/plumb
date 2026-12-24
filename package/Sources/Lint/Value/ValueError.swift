@@ -27,10 +27,10 @@ enum ValueError: Error, Hashable, CustomStringConvertible {
         switch error {
         case let error as ValueError:
             self = error
-            
+        
         case let DecodingError.dataCorrupted(context), let DecodingError.typeMismatch(_, context):
             self = .invalidValue(key: ValueKey.path(context.codingPath), reason: context.debugDescription)
-            
+        
         default:
             self = .invalidValue(key: key, reason: String(describing: error))
         }

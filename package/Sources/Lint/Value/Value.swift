@@ -35,22 +35,22 @@ enum Value: Hashable, Sendable {
         switch self {
         case let .string(string):
             "\"\(string.unicodeScalars.map(escaped).joined())\""
-            
+        
         case let .integer(integer):
             "\(integer)"
-            
+        
         case let .float(float):
             "\(float)"
-            
+        
         case let .boolean(boolean):
             "\(boolean)"
-            
+        
         case let .array(elements):
             "[\(elements.map(\.text).joined(separator: ", "))]"
-            
+        
         case let .table(entries):
             entries.isEmpty ? "{}" : "{ \(entries.sorted { $0.key < $1.key }.map(entry).joined(separator: ", ")) }"
-            
+        
         case let .moment(type):
             type
         }

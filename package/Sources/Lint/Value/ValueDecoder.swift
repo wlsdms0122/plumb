@@ -207,22 +207,22 @@ struct ValueDecoder: Decoder {
             guard case let .string(string) = value, let made = string as? T else { throw mismatch("a string") }
             
             return made
-            
+        
         case is Bool.Type:
             guard case let .boolean(boolean) = value, let made = boolean as? T else { throw mismatch("a boolean") }
             
             return made
-            
+        
         case is Double.Type:
             guard case let .float(float) = value, let made = float as? T else { throw mismatch("a float") }
             
             return made
-            
+        
         case is Float.Type:
             guard case let .float(float) = value, let made = Float(float) as? T else { throw mismatch("a float") }
             
             return made
-            
+        
         case let type as any FixedWidthInteger.Type:
             guard case let .integer(integer) = value else { throw mismatch("an integer") }
             guard let made = type.init(exactly: integer) as? T else {
@@ -230,7 +230,7 @@ struct ValueDecoder: Decoder {
             }
             
             return made
-            
+        
         default:
             return try T(from: self)
         }

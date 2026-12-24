@@ -27,10 +27,10 @@ enum MarkUse {
         switch type.kind {
         case .struct, .class, .actor:
             self = .expected
-            
+        
         case .protocol:
             self = .needless(reason: "is a protocol")
-            
+        
         case .enum:
             self.init(ofEnumWith: type.ownMembers)
         }

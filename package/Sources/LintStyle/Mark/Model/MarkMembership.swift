@@ -22,19 +22,19 @@ struct MarkMembership {
         switch member.kind {
         case .storedProperty where !member.modifiers.isStatic:
             return isPrivate ? [.property, .private] : [.property]
-            
+        
         case .storedProperty, .computedProperty:
             return access.union([.property])
-            
+        
         case .initializer:
             return isPrivate ? [.initializer, .private] : [.initializer]
-            
+        
         case .function where member.isTest:
             return [.test]
-            
+        
         case .function, .subscript:
             return access.union(making)
-            
+        
         case .deinitializer, .case, .type, .typeAlias, .other:
             return nil
         }

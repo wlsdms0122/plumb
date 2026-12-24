@@ -13,14 +13,18 @@ struct BlankLineIndentation: Rule {
     // MARK: - Property
     static let description = RuleDescription(
         name: "blank-line-indentation",
-        sentence: "A blank line has the indentation of the brackets it is in, and no space outside all of them.",
+        sentence: """
+            A blank line is as far in as the lines of what holds both sides of it, and has no space outside all \
+            brackets.
+            """,
         reason: """
-            A blank line in a body is a part of that body. It is as Xcode writes it, so typing in one and leaving it \
-            changes nothing.
+            A blank line in a body is a part of that body, and one between two `case`s is of the `switch` and of \
+            neither. It is as Xcode writes it, so typing in one and leaving it changes nothing.
             """,
         limitation: """
             A blank line is passed over where the lines around it are not indented as their brackets have it, and \
-            inside a string literal. One before a `case` is of what is above it, and is as far in as that.
+            inside a string literal. A comment above a `case` is of the one before where it is further in than the \
+            label.
             """,
         severity: .error,
         examples: [
@@ -110,28 +114,85 @@ struct BlankLineIndentation: Rule {
             Example([
                 "Sources/App/Page/Leaf.swift": "let text = \"\"\"\n    one\n\n    two\n    \"\"\"\n\nopen()",
                 "Sources/App/Page/Name.swift": "pages\n    .map { _ in\n        a()\n        \n        return 1\n    }",
-                "Sources/App/Page/Size.swift": "switch 1 {\ncase 1:\n    a()\n    \ndefault: b()\n}"
+                "Sources/App/Page/Size.swift": "switch 1 {\ncase 1:\n    a()\n    \n    b()\n\ndefault: c()\n}"
             ]),
             Example(
                 [
                     "Sources/App/Page/Page.swift": """
                         do {
-                            switch 1 {
-                            case 1: a()
+                            switch page {
+                            case 1:
+                                a()
+                        \("        ")
+                            // It is the last.
+                            case 2:
+                                b()
+                        \("        ")
+                                c()
+
+                                // Then nothing.
+
+                            #if DEBUG
+                            case 3:
+                                switch leaf {
+                                case 1: a()
                         \("    ")
-                            default: b()
+                                @unknown default: b()
+                                }
+                        \("        ")
+                            #endif
+                        \("        ")
+                            default:
+                                #if DEBUG
+                                a()
+                        \("    ")
+                                #endif
+                        \("        ")
                             }
                         }
                         """
                 ],
-                findings: [Location("Sources/App/Page/Page.swift", line: 4)],
+                findings: [
+                    Location("Sources/App/Page/Page.swift", line: 5),
+                    Location("Sources/App/Page/Page.swift", line: 11),
+                    Location("Sources/App/Page/Page.swift", line: 13),
+                    Location("Sources/App/Page/Page.swift", line: 18),
+                    Location("Sources/App/Page/Page.swift", line: 21),
+                    Location("Sources/App/Page/Page.swift", line: 23),
+                    Location("Sources/App/Page/Page.swift", line: 27),
+                    Location("Sources/App/Page/Page.swift", line: 29)
+                ],
                 fixed: [
                     "Sources/App/Page/Page.swift": """
                         do {
-                            switch 1 {
-                            case 1: a()
+                            switch page {
+                            case 1:
+                                a()
+                        \("    ")
+                            // It is the last.
+                            case 2:
+                                b()
                         \("        ")
-                            default: b()
+                                c()
+                        \("        ")
+                                // Then nothing.
+                        \("    ")
+                            #if DEBUG
+                            case 3:
+                                switch leaf {
+                                case 1: a()
+                        \("        ")
+                                @unknown default: b()
+                                }
+                        \("    ")
+                            #endif
+                        \("    ")
+                            default:
+                                #if DEBUG
+                                a()
+                        \("        ")
+                                #endif
+                        \("    ")
                             }
                         }
                         """
@@ -148,26 +209,47 @@ struct BlankLineIndentation: Rule {
         let guide = IndentationGuide(file: file)
         let pairs = file.bracketPairs
         
-        return blankLines(in: file).compactMap { range in
+        return blankLines(in: file).compactMap { range, token in
             let pair = pairs.first { $0.contains(range.lowerBound) }
-            let location = Location(file.path, line: file.line(at: AbsolutePosition(utf8Offset: range.lowerBound)))
-            let text = file.text(in: range)
-            guard let width = pair.map(guide.innerWidth) ?? 0, text != guide.spaces(width) else { return nil }
+            let line = file.line(at: AbsolutePosition(utf8Offset: range.lowerBound))
+            guard
+                let width = pair.map({ width(ofLine: line, before: token, in: $0, guide: guide) }) ?? 0,
+                file.text(in: range) != guide.spaces(width)
+            else { return nil }
             
             return Finding(
-                location,
+                Location(file.path, line: line),
                 width == 0
-                    ? "a blank line outside all brackets has no space; take it out"
-                    : "a blank line here has \(width) spaces, as the lines around it; it has \(range.count)",
+                    ? "a blank line here has no space; take it out"
+                    : "a blank line here has \(width) spaces, as what holds both sides of it; it has \(range.count)",
                 fix: Fix([TextEdit(path: file.path, range: range, replacement: guide.spaces(width))])
             )
         }
     }
     
     // MARK: - Private
-    /// The bytes of each line that is white space alone, what ends it aside.
-    private func blankLines(in file: SwiftFile) -> [Range<Int>] {
-        file.tree.tokens(viewMode: .sourceAccurate).flatMap { token -> [Range<Int>] in
+    /// How far in the blank line `line` is, with `token` the next in `pair`, or none where the file leaves it open.
+    private func width(
+        ofLine line: Int,
+        before token: TokenSyntax,
+        in pair: BracketPair,
+        guide: IndentationGuide
+    ) -> Int? {
+        guard let inner = guide.innerWidth(of: pair) else { return nil }
+        guard let node = pair.opening.parent?.as(SwitchExprSyntax.self) else { return inner }
+        
+        let isInCase = sequence(first: Syntax(token)) { $0.parent }.prefix { $0.id != node.id }.contains { node in
+            node.is(SwitchCaseSyntax.self) && node.firstToken(viewMode: .sourceAccurate) != token
+        }
+        let comment = guide.comments(before: token).first { $0.lowerBound > line }
+        let isAboveRemark = comment.map { guide.width(ofLine: $0.lowerBound) > inner } ?? false
+        
+        return isInCase || isAboveRemark ? inner + IndentationGuide.step : inner
+    }
+    
+    /// The bytes of each line that is white space alone, what ends it aside, and the token after it.
+    private func blankLines(in file: SwiftFile) -> [(range: Range<Int>, token: TokenSyntax)] {
+        file.tree.tokens(viewMode: .sourceAccurate).flatMap { token -> [(range: Range<Int>, token: TokenSyntax)] in
             var lines: [Range<Int>] = []
             var position = token.position.utf8Offset
             // Where the line began, as long as it is white space alone.
@@ -184,10 +266,10 @@ struct BlankLineIndentation: Rule {
                         }
                         start = end + width
                     }
-                    
+                
                 case .spaces, .tabs:
                     break
-                    
+                
                 default:
                     start = nil
                 }
@@ -197,7 +279,7 @@ struct BlankLineIndentation: Rule {
                 lines.append(start ..< position)
             }
             
-            return lines.isEmpty || isInsideString(token) ? [] : lines
+            return lines.isEmpty || isInsideString(token) ? [] : lines.map { ($0, token) }
         }
     }
     

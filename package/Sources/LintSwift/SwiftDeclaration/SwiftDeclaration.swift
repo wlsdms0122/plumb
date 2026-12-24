@@ -83,10 +83,10 @@ public struct SwiftDeclaration: Subject {
             switch table.type(named: written.typeName, at: written.declaration.extendedType, in: written.file) {
             case let .declared(found):
                 key = Key(home: found.file.path, name: found.fullName ?? written.typeName)
-                
+            
             case .outside:
                 key = Key(home: written.file.root, name: written.typeName)
-                
+            
             case .unsettled:
                 continue
             }

@@ -101,12 +101,12 @@ struct FolderKind: Rule {
         switch kind(of: folder) {
         case .group:
             return []
-            
+        
         case .module:
             return findings(in: folder, but: model) { inner in
                 "`\(name)` holds sources, so it is a module and `\(inner)` cannot be in it; put them side by side"
             }
-            
+        
         case .model:
             return findings(in: folder, but: modelExtension) { inner in
                 """
@@ -114,7 +114,7 @@ struct FolderKind: Rule {
                 right in `\(name)`, or make it a module of its own
                 """
             }
-            
+        
         case .modelExtension:
             return findings(in: folder, but: nil) { inner in
                 """

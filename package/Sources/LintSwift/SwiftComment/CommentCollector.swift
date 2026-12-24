@@ -55,21 +55,21 @@ final class CommentCollector: SyntaxVisitor {
             case let .lineComment(text):
                 comment = lineComment(text, isDocumentation: false, at: line)
                 isJoining = isAlone && Mark(comment: text, line: line) == nil
-                
+            
             case let .docLineComment(text):
                 comment = lineComment(text, isDocumentation: true, at: line)
                 isJoining = isAlone
-                
+            
             case let .blockComment(text):
                 comment = blockComment(text, isDocumentation: false, at: line)
-                
+            
             case let .docBlockComment(text):
                 comment = blockComment(text, isDocumentation: true, at: line)
-                
+            
             case .newlines, .carriageReturns, .carriageReturnLineFeeds:
                 comment = nil
                 isAlone = true
-                
+            
             default:
                 comment = nil
             }

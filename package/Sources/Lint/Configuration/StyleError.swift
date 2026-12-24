@@ -24,19 +24,19 @@ public enum StyleError: Error, Hashable, Sendable, CustomStringConvertible {
         switch self {
         case let .duplicateRule(name):
             "the style has two rules named `\(name)`"
-            
+        
         case let .invalidRuleName(name):
             "`\(name)` is no name of a rule"
-            
+        
         case let .duplicateExtension(name):
             "two languages of the style read `.\(name)`"
-            
+        
         case let .propertyWithoutKey(rule, property):
             "the value `\(property)` of `\(rule)` has no key"
-            
+        
         case let .duplicateKey(rule, key):
             "two values of `\(rule)` have the key `\(key)`"
-            
+        
         case let .reservedKey(rule, key):
             "a value of `\(rule)` has the key `\(key)`, which is not a value's"
         }

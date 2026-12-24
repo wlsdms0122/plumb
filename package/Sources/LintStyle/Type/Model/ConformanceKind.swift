@@ -19,13 +19,13 @@ enum ConformanceKind {
         switch name {
         case "Equatable", "Hashable", "Comparable", "Codable", "Encodable", "Decodable", "CustomStringConvertible":
             self = .value
-            
+        
         case let name where name.hasPrefix("ExpressibleBy") && name.hasSuffix("Literal"):
             self = .literal
-            
+        
         case "ExpressibleByStringInterpolation":
             self = .literal
-            
+        
         default:
             self = .other
         }

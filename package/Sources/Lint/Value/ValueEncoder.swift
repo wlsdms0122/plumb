@@ -189,16 +189,16 @@ struct ValueEncoder: Encoder {
         switch value {
         case let string as String:
             storage.value = .string(string)
-            
+        
         case let boolean as Bool:
             storage.value = .boolean(boolean)
-            
+        
         case let float as Double:
             storage.value = .float(float)
-            
+        
         case let float as Float:
             storage.value = .float(Double(float))
-            
+        
         case let integer as any FixedWidthInteger:
             guard let integer = Int(exactly: integer) else {
                 let context = EncodingError.Context(codingPath: codingPath, debugDescription: "it is out of range")
@@ -206,7 +206,7 @@ struct ValueEncoder: Encoder {
             }
             
             storage.value = .integer(integer)
-            
+        
         default:
             try value.encode(to: self)
         }
