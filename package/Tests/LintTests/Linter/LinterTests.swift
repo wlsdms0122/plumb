@@ -88,6 +88,28 @@ struct LinterTests {
         }
     }
     
+    /// Finds something at the place its value names, spelled as a path or as something in a content.
+    private struct Lost: Rule {
+        static let description = RuleDescription(
+            name: "lost",
+            sentence: "",
+            reason: "",
+            severity: .error,
+            examples: [Example(configuration: "rules.lost = { word = \"\", name = \"a.txt\", line = 1 }")]
+        )
+        static let standard: Lost? = nil
+        
+        let word: String
+        let name: String
+        let line: Int
+        
+        func findings(in file: File) -> [Finding] {
+            let place: Place = word.isEmpty ? .path(Path(name)) : .content(word: word, name: name)
+            
+            return file.path == "a.txt" ? [Finding(Location(place, line: line == 0 ? nil : line), "")] : []
+        }
+    }
+    
     // MARK: - Property
     private let style = Style(languages: [ToyLanguage()], rules: [WordBan.self, CommitTitle.self, FolderBan.self])
     private let log = CommitLog(titles: ["1a": "short", "2b": "much longer than it should be"])
@@ -400,6 +422,43 @@ struct LinterTests {
         #expect(error.map { "\($0)" } == "the fix of `stray` at a.txt:1 is none: \(reason)")
     }
     
+    @Test("A finding where nothing of the repository is, or at a line that is not there, is refused", arguments: [
+        ("", "b.txt", 0, "b.txt", "nothing of the repository is there"),
+        ("", "old.txt", 1, "old.txt:1", "nothing of the repository is there"),
+        ("", "a.txt", 3, "a.txt:3", "there is no such line"),
+        ("", "a.txt", -1, "a.txt:-1", "there is no such line"),
+        ("", "a", 1, "a:1", "there is no such line"),
+        ("", "image.png", 1, "image.png:1", "there is no such line"),
+        ("commit", "1a", 1, "commit:1a:1", "there is no such line"),
+        ("Commit", "1a", 0, "Commit:1a", "it is spelled as no place is")
+    ])
+    func refusesInvalidLocation(word: String, name: String, line: Int, location: String, reason: String) throws {
+        // Given
+        let sut = try Linter(style: Style(languages: [], rules: [Lost.self]))
+        
+        // When
+        let error = #expect(throws: FindingError.self) {
+            try sut.report(on: lostContents(word: word, name: name, line: line))
+        }
+        
+        // Then
+        #expect(error?.description == "the finding of `lost` at \(location) is none: \(reason)")
+    }
+    
+    @Test("A finding at a file, at its last line, at a folder or in another content is one", arguments: [
+        ("", "a.txt", 0), ("", "a.txt", 2), ("", "a", 0), ("", ".", 0), ("commit", "1a", 0)
+    ])
+    func acceptsLocation(word: String, name: String, line: Int) throws {
+        // Given
+        let sut = try Linter(style: Style(languages: [], rules: [Lost.self]))
+        
+        // When
+        let report = try sut.report(on: lostContents(word: word, name: name, line: line))
+        
+        // Then
+        #expect(report.diagnostics.count == 1)
+    }
+    
     @Test("What is gathered from several files has no fix")
     func refusesFixOfGathered() throws {
         // Given
@@ -454,6 +513,21 @@ struct LinterTests {
     
     // MARK: - Public
     // MARK: - Private
+    private func lostContents(word: String, name: String, line: Int) -> ContentSet {
+        let configuration = """
+            ignored = ["old.txt"]
+            rules.lost = { word = "\(word)", name = "\(name)", line = \(line) }
+            """
+        
+        return ContentSet([WorkingTree(files: [
+            File(path: "plumb.toml", text: configuration),
+            File(path: "a.txt", text: "one\n"),
+            File(path: "a/b.txt", text: ""),
+            File(path: "old.txt", text: "one"),
+            File(path: "image.png", bytes: Data([0xFF]))
+        ])])
+    }
+    
     private func contents(_ files: [Path: String]) -> ContentSet {
         ContentSet([log, WorkingTree(files: files.map { File(path: $0.key, text: $0.value) })])
     }

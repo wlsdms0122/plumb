@@ -14,6 +14,10 @@ struct ConfigurationTreeTests {
     // MARK: - Property
     private let style = Style(languages: [ToyLanguage()], rules: [WordBan.self, FolderBan.self, CommitTitle.self])
     
+    private var sources: [any RuleSource] {
+        get throws { [try StyleSource(style)] }
+    }
+    
     // MARK: - Initializer
     // MARK: - Lifecycle
     // MARK: - Test
@@ -29,7 +33,7 @@ struct ConfigurationTreeTests {
         ])
         
         // When
-        let sut = try ConfigurationTree(of: tree, style: style)
+        let sut = try ConfigurationTree(of: tree, sources: sources)
         
         // Then
         let places: [Path] = [.root, "ab", "a", "a/x.txt", "a/b", "a/b/c", "a/b/c/d.txt"]
@@ -56,7 +60,7 @@ struct ConfigurationTreeTests {
         ])
         
         // When
-        let sut = try ConfigurationTree(of: tree, style: style)
+        let sut = try ConfigurationTree(of: tree, sources: sources)
         
         // Then
         #expect(sut.sourceRoots == ["Sources/App", "Tool", "Tool/Sources/Run"])
@@ -74,7 +78,7 @@ struct ConfigurationTreeTests {
         let sut = ConfigurationTree.self
         
         // When
-        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, style: style) }
+        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, sources: sources) }
         
         // Then
         #expect(error?.errors.map(\.path) == ["a/plumb.toml", "b/plumb.toml", "c/plumb.toml"])
@@ -89,7 +93,7 @@ struct ConfigurationTreeTests {
         let sut = ConfigurationTree.self
         
         // When
-        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, style: style) }
+        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, sources: sources) }
         
         // Then
         #expect(error?.errors.map(\.path) == ["a/plumb.toml", "ab/plumb.toml"])
@@ -108,7 +112,7 @@ struct ConfigurationTreeTests {
         let sut = ConfigurationTree.self
         
         // When
-        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, style: style) }
+        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, sources: sources) }
         
         // Then
         #expect(error?.description == "a/plumb.toml: no folder is the source root `\(pattern)`")
@@ -124,7 +128,7 @@ struct ConfigurationTreeTests {
         let sut = ConfigurationTree.self
         
         // When
-        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, style: style) }
+        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, sources: sources) }
         
         // Then
         #expect(error?.errors.map(\.path) == ["a/plumb.toml", "b/plumb.toml"])
@@ -147,7 +151,7 @@ struct ConfigurationTreeTests {
         let sut = ConfigurationTree.self
         
         // When
-        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, style: style) }
+        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, sources: sources) }
         
         // Then
         #expect(error?.errors.map(\.description) == expected)
@@ -167,7 +171,7 @@ struct ConfigurationTreeTests {
         ])
         
         // When
-        let sut = try ConfigurationTree(of: tree, style: style)
+        let sut = try ConfigurationTree(of: tree, sources: sources)
         
         // Then
         #expect(sut.ignored == ["Generated/a.toy", "Generated/deep/a.toy", "a/a.toy"])
@@ -187,7 +191,7 @@ struct ConfigurationTreeTests {
         ])
         
         // When
-        let sut = try ConfigurationTree(of: tree, style: style)
+        let sut = try ConfigurationTree(of: tree, sources: sources)
         
         // Then
         #expect(sut.setting(of: "word-ban", at: .path("a/b/c.txt"))?.configuration == "plumb.toml")
@@ -204,7 +208,7 @@ struct ConfigurationTreeTests {
         ])
         
         // When
-        let sut = try ConfigurationTree(of: tree, style: style)
+        let sut = try ConfigurationTree(of: tree, sources: sources)
         
         // Then
         #expect(sut.ignored == ["a/plumb.toml", "a/a.txt"])
@@ -221,7 +225,7 @@ struct ConfigurationTreeTests {
         let sut = ConfigurationTree.self
         
         // When
-        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, style: style) }
+        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, sources: sources) }
         
         // Then
         #expect(error?.description == "plumb.toml: no folder is the source root `Sources/Old`")

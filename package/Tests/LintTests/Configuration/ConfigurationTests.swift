@@ -95,6 +95,16 @@ struct ConfigurationTests {
         rules: [WordBan.self, Shaped.self, Plain.self, Limited.self, FolderBan.self]
     )
     
+    private var sources: [any RuleSource] {
+        get throws { [try StyleSource(style)] }
+    }
+    
+    private var rules: [RuleName: RuleDeclaration] {
+        get throws {
+            Dictionary(uniqueKeysWithValues: try sources.flatMap(\.declarations).map { ($0.name, $0) })
+        }
+    }
+    
     // MARK: - Initializer
     // MARK: - Lifecycle
     // MARK: - Test
@@ -125,7 +135,7 @@ struct ConfigurationTests {
             """
         
         // When
-        let sut = try Configuration(File(path: "plumb.toml", text: text), style: style)
+        let sut = try Configuration(File(path: "plumb.toml", text: text), rules: rules)
         
         // Then
         guard
@@ -156,7 +166,7 @@ struct ConfigurationTests {
         let text = ""
         
         // When
-        let sut = try Configuration(File(path: "plumb.toml", text: text), style: style)
+        let sut = try Configuration(File(path: "plumb.toml", text: text), rules: rules)
         
         // Then
         #expect(sut.sourceRoots.isEmpty)
@@ -248,7 +258,7 @@ struct ConfigurationTests {
         let tree = WorkingTree(files: [file(text)])
         
         // When
-        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, style: style) }
+        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, sources: sources) }
         
         // Then
         #expect(error?.description == "a/plumb.toml: \(expected)")
@@ -262,7 +272,7 @@ struct ConfigurationTests {
         
         // When
         let error = #expect(throws: ConfigurationError.self) {
-            try sut.init(File(path: "plumb.toml", text: text), style: style)
+            try sut.init(File(path: "plumb.toml", text: text), rules: rules)
         }
         
         // Then
@@ -275,7 +285,7 @@ struct ConfigurationTests {
         let text = "rules.word-ban = { enabled = false, reason = \" \u{A0}\" }"
         
         // When
-        let sut = try Configuration(file(text), style: style)
+        let sut = try Configuration(file(text), rules: rules)
         
         // Then
         #expect(sut.settings.count == 1)
@@ -315,7 +325,7 @@ struct ConfigurationTests {
         let tree = WorkingTree(files: [file("rules.shaped = \(values)")])
         
         // When
-        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, style: style) }
+        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, sources: sources) }
         
         // Then
         #expect(error?.description == "a/plumb.toml: \(expected)")
@@ -333,7 +343,7 @@ struct ConfigurationTests {
         let sut = Configuration.self
         
         // When
-        let error = #expect(throws: ConfigurationError.self) { try sut.init(file(text), style: style) }
+        let error = #expect(throws: ConfigurationError.self) { try sut.init(file(text), rules: rules) }
         
         // Then
         #expect(error?.line == expected)

@@ -199,7 +199,7 @@ struct ExampleVerifierTests {
             "unreadable, example 1: commit: is unread: the repository was given no CommitLog",
             "unreadable, example 1: it shows the rule nothing to judge",
             "unreadable, example 2: plumb.toml: there is no key `ruels`",
-            "meddling, example 1: a finding has a fix, and a warning leaves it open whether anything is wrong"
+            "meddling, example 1: the fix of `meddling` at a.txt:1 is none: the rule is a warning"
         ])
     }
     

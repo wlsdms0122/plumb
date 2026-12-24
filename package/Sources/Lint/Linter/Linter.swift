@@ -23,28 +23,41 @@ public struct Linter: Sendable {
     }
     
     // MARK: - Property
-    public let style: Style
+    private let languages: [any Language]
+    /// Those there are whatever a repository holds.
+    private let sources: [any RuleSource]
+    
+    /// The rules there are whatever a repository holds.
+    public var declarations: [RuleDeclaration] { sources.flatMap(\.declarations) }
     
     // MARK: - Initializer
     public init(style: Style) throws(StyleError) {
-        try StyleValidator().validate(style)
-        self.style = style
+        self.languages = style.languages
+        self.sources = [try StyleSource(style)]
     }
     
     // MARK: - Public
+    /// The configurations in `tree`, which has every file, those to pass over included.
+    public func configurations(in tree: WorkingTree) throws -> ConfigurationTree {
+        try ConfigurationTree(of: tree, sources: sources)
+    }
+    
     /// What there is to say of the repository that holds `contents`. It throws where the working tree or a
-    /// configuration does not read, or a rule gives a fix that is none.
+    /// configuration does not read, or a rule gives a finding or a fix that is none.
     public func report(on contents: ContentSet) throws -> Report {
         let tree = try contents.content(WorkingTree.self)
-        let configurations = try ConfigurationTree(of: tree, style: style)
+        let configurations = try configurations(in: tree)
         let kept = tree.removing(configurations.ignored)
         let repository = Repository(
             contents.replacing(kept),
             sourceRoots: configurations.sourceRoots,
-            languages: style.languages
+            languages: languages
         )
         
-        let outcomes = try style.rules.map { try judge($0, in: repository, as: configurations) }
+        let results = try configurations.sources.flatMap { source in
+            try source.judge(repository, by: configurations.settings)
+        }
+        let outcomes = results.map { outcome(of: $0, in: repository, as: configurations) }
         
         return Report(
             diagnostics: outcomes.flatMap(\.diagnostics),
@@ -57,42 +70,15 @@ public struct Linter: Sendable {
     }
     
     // MARK: - Private
-    private func judge<R: Rule>(
-        _ type: R.Type,
+    /// What is left of `result` when the exceptions have hidden what they do.
+    private func outcome(
+        of result: RuleResult,
         in repository: Repository,
         as configurations: ConfigurationTree
-    ) throws -> Outcome {
-        let description = type.description
-        let standard = type.standard
-        var valued: [Path: R] = [:]
-        for (folder, values) in configurations.settings.values(of: description.name) {
-            valued[folder] = try values.rule(type, named: description.name, in: folder)
-        }
-        
-        // The subjects are read whether or not the rule is in force anywhere.
-        let result = repository.read(R.Input.self)
-        var judged = 0
-        var findings: [Finding] = []
-        for subject in result.subjects {
-            let entry = configurations.settings.entry(of: description.name, at: subject.place)
-            let rule: R? = switch entry?.setting {
-            case nil, .enabled: standard
-            case .values: entry.flatMap { valued[$0.folder] }
-            case .disabled: nil
-            }
-            guard let rule else { continue }
-            
-            let found = rule.findings(in: subject)
-            for finding in found {
-                try validate(finding, of: description.name, at: subject.place, in: repository)
-            }
-            judged += 1
-            findings += found
-        }
-        
+    ) -> Outcome {
         var used: Set<ExceptionPlace> = []
-        let shown = findings.filter { finding in
-            let hiding = exceptions(of: description.name, hiding: finding, in: repository, as: configurations)
+        let shown = result.findings.filter { finding in
+            let hiding = exceptions(of: result.rule.name, hiding: finding, in: repository, as: configurations)
             used.formUnion(hiding)
             
             return hiding.isEmpty
@@ -100,40 +86,15 @@ public struct Linter: Sendable {
         
         return Outcome(
             judgement: Judgement(
-                rule: description.name,
-                read: result.subjects.count,
-                judged: judged,
-                hidden: findings.count - shown.count
+                rule: result.rule.name,
+                read: result.read,
+                judged: result.judged,
+                hidden: result.findings.count - shown.count
             ),
-            diagnostics: shown.map { Diagnostic($0, of: description) },
+            diagnostics: shown.map { Diagnostic($0, of: result.rule) },
             used: used,
             failures: result.failures
         )
-    }
-    
-    /// Throws where `finding` has a fix that does not edit the one file its subject, at `place`, is.
-    private func validate(
-        _ finding: Finding,
-        of rule: RuleName,
-        at place: Place,
-        in repository: Repository
-    ) throws(LinterError) {
-        guard let edits = finding.fix?.edits else { return }
-        
-        let reason: String? = if edits.isEmpty {
-            "it has no edits"
-        } else if let stray = edits.first(where: { .path($0.path) != place }) {
-            "it edits \(stray.path) and not the file it is about"
-        } else if file(at: place, in: repository).map({ file in edits.allSatisfy { $0.isWithin(file) } }) != true {
-            "it edits what the file does not have"
-        } else if zip(edits, edits.dropFirst()).contains(where: { $0.touches($1) }) {
-            "two of its edits touch"
-        } else {
-            nil
-        }
-        if let reason {
-            throw .invalidFix(rule: rule, location: finding.location, reason: reason)
-        }
     }
     
     private func file(at place: Place, in repository: Repository) -> File? {

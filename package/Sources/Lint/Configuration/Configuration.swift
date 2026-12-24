@@ -21,8 +21,8 @@ public struct Configuration: Sendable {
     var folder: Path { path.parent ?? .root }
     
     // MARK: - Initializer
-    /// Reads `file` against the rules of `style`.
-    init(_ file: File, style: Style) throws(ConfigurationError) {
+    /// Reads `file`, which `rules` are there for.
+    init(_ file: File, rules: [RuleName: RuleDeclaration]) throws(ConfigurationError) {
         guard let text = file.text else {
             throw ConfigurationError(path: file.path, reason: "it is not UTF-8")
         }
@@ -35,25 +35,29 @@ public struct Configuration: Sendable {
         }
         
         do {
-            try self.init(document, at: file.path, style: style)
+            try self.init(document, at: file.path, rules: rules)
         } catch {
             throw ConfigurationError(path: file.path, reason: error.description)
         }
     }
     
-    private init(_ document: Value, at path: Path, style: Style) throws(ValueError) {
+    private init(
+        _ document: Value,
+        at path: Path,
+        rules: [RuleName: RuleDeclaration]
+    ) throws(ValueError) {
         let folder = path.parent ?? .root
         let table = try ValueTable(document, at: "", keys: ["ignored", "source_roots", "rules", "exceptions"])
         
         var exceptions: [Exception] = []
         for (path, value) in try table.elements("exceptions") {
-            exceptions.append(try Exception(value, at: path, isAtRoot: folder == .root, style: style))
+            exceptions.append(try Exception(value, at: path, isAtRoot: folder == .root, rules: rules))
         }
         
         self.path = path
         self.ignored = try Self.patterns("ignored", in: table)
         self.sourceRoots = try Self.patterns("source_roots", in: table)
-        self.settings = try Self.settings(table["rules"] ?? .table([:]), style: style)
+        self.settings = try Self.settings(table["rules"] ?? .table([:]), rules: rules)
         self.exceptions = exceptions
     }
     
@@ -85,7 +89,7 @@ public struct Configuration: Sendable {
     
     private static func settings(
         _ value: Value,
-        style: Style
+        rules: [RuleName: RuleDeclaration]
     ) throws(ValueError) -> [RuleName: Setting] {
         guard case let .table(entries) = value else {
             throw .invalidValue(key: "rules", reason: "it is a table and not \(value.type)")
@@ -94,14 +98,11 @@ public struct Configuration: Sendable {
         var settings: [RuleName: Setting] = [:]
         for (name, value) in entries.sorted(by: { $0.key < $1.key }) {
             let key = "rules.\(name)"
-            guard let rule = style.rule(named: RuleName(name)) else {
+            guard let rule = rules[RuleName(name)] else {
                 throw .invalidValue(key: key, reason: "there is no rule `\(name)`")
             }
             
-            // A style whose rules have no form is refused before a configuration is read.
-            guard let form = try? SettingForm(of: rule) else { continue }
-            
-            settings[RuleName(name)] = try Setting(value, of: form, at: key)
+            settings[RuleName(name)] = try Setting(value, of: rule.form, at: key)
         }
         
         return settings

@@ -1,5 +1,5 @@
 //
-//  StyleValidatorTests.swift
+//  StyleSourceTests.swift
 //  LintTests
 //
 //  Created by JSilver on 12/24/26.
@@ -9,8 +9,8 @@
 import LintTestSupport
 import Testing
 
-@Suite("StyleValidator")
-struct StyleValidatorTests {
+@Suite("StyleSource")
+struct StyleSourceTests {
     private struct Misnamed: Rule {
         static let description = RuleDescription(
             name: "Mis-named",
@@ -104,10 +104,10 @@ struct StyleValidatorTests {
     func refuses(rules: [any Rule.Type], languages: [any Language], expected: StyleError) {
         // Given
         let style = Style(languages: languages, rules: rules)
-        let sut = StyleValidator()
+        let sut = StyleSource.self
         
         // When
-        let error = #expect(throws: StyleError.self) { try sut.validate(style) }
+        let error = #expect(throws: StyleError.self) { try sut.init(style) }
         
         // Then
         #expect(error == expected)
@@ -125,7 +125,7 @@ struct StyleValidatorTests {
         let tree = WorkingTree(files: [File(path: "a/plumb.toml", text: text), File(path: "a/b.txt", text: "")])
         
         // When
-        let configurations = try ConfigurationTree(of: tree, style: style)
+        let configurations = try ConfigurationTree(of: tree, sources: [StyleSource(style)])
         let sut = try #require(configurations.setting(of: "folder-ban", at: .path("a/b.txt")))
         
         // Then

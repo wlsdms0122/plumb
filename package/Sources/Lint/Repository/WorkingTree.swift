@@ -152,6 +152,11 @@ public struct WorkingTree: RepositoryContent {
         return (URL(filePath: root, directoryHint: .isDirectory), Path(path))
     }
     
+    /// Whether a file is at `path`, read or not.
+    func holds(_ path: Path) -> Bool {
+        entries[path] != nil
+    }
+    
     /// The file at `path`, or none where the tree has none there.
     public func file(at path: Path) throws(ReadFailure) -> File? {
         try entries[path]?.file()

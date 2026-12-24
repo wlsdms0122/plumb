@@ -15,9 +15,9 @@ public struct Diagnostic: Hashable, Comparable, Sendable {
     public let fix: Fix?
     
     // MARK: - Initializer
-    init(_ finding: Finding, of description: RuleDescription) {
-        self.rule = description.name
-        self.severity = description.severity
+    init(_ finding: Finding, of rule: RuleDeclaration) {
+        self.rule = rule.name
+        self.severity = rule.severity
         self.location = finding.location
         self.message = finding.message
         self.fix = finding.fix

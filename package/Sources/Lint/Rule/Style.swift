@@ -18,9 +18,5 @@ public struct Style: Sendable {
     }
     
     // MARK: - Public
-    public func rule(named name: RuleName) -> (any Rule.Type)? {
-        rules.first { $0.description.name == name }
-    }
-    
     // MARK: - Private
 }

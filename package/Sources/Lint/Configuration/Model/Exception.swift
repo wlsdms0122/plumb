@@ -15,11 +15,12 @@ struct Exception: Hashable {
     let reason: String
     
     // MARK: - Initializer
-    /// The exception that `value` writes under `path`, in a configuration at the root or below it.
-    init(_ value: Value, at path: String, isAtRoot: Bool, style: Style) throws(ValueError) {
+    /// The exception that `value` writes under `path`, in a configuration at the root or below it that `rules` are
+    /// there for.
+    init(_ value: Value, at path: String, isAtRoot: Bool, rules: [RuleName: RuleDeclaration]) throws(ValueError) {
         let table = try ValueTable(value, at: path, keys: ["rule", "path", "text", "reason"])
         let rule = try table.string("rule")
-        guard style.rule(named: RuleName(rule)) != nil else {
+        guard rules[RuleName(rule)] != nil else {
             throw .invalidValue(key: table.path(of: "rule"), reason: "there is no rule `\(rule)`")
         }
         

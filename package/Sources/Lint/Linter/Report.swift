@@ -17,7 +17,7 @@ public struct Report: Sendable {
     public let unrooted: [Path]
     /// How many files were passed over.
     public let ignored: Int
-    /// One for each rule of the style, by name.
+    /// One for each rule of the run, by name.
     public let judgements: [Judgement]
     
     /// Whether something is certainly wrong, in the repository or in what it says of itself.

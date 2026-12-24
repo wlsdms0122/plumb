@@ -8,6 +8,8 @@
 /// The configurations of a repository, each of which holds in its folder and in everything below it.
 public struct ConfigurationTree: Sendable {
     // MARK: - Property
+    /// What has the rules of the run.
+    let sources: [any RuleSource]
     /// Those that are read, in the order of their places.
     let configurations: [Configuration]
     /// The files that are passed over.
@@ -18,10 +20,14 @@ public struct ConfigurationTree: Sendable {
     private let ignoredFolders: Set<Path>
     let settings: SettingTable
     
+    /// The rules of the run.
+    public var declarations: [RuleDeclaration] { sources.flatMap(\.declarations) }
+    
     // MARK: - Initializer
     /// Reads the configurations in `tree`, which has every file, those to pass over included.
-    public init(of tree: WorkingTree, style: Style) throws(ConfigurationTreeError) {
-        let configurations = try Self.configurations(in: tree, style: style)
+    /// - Parameter sources: What has the rules there are whatever the repository holds.
+    init(of tree: WorkingTree, sources: [any RuleSource]) throws {
+        let configurations = try Self.configurations(in: tree, rules: sources.flatMap(\.declarations))
         let ignored = Set(tree.paths.filter { path in configurations.contains { $0.ignores(path) } })
         let folders = tree.removing(ignored).folders
         let settings = SettingTable(configurations.flatMap { configuration in
@@ -30,9 +36,13 @@ public struct ConfigurationTree: Sendable {
         
         // Each of these rests on every configuration being read.
         let (sourceRoots, rootErrors) = Self.sourceRoots(of: configurations, among: folders)
-        let errors = Self.errors(of: settings, style: style) + rootErrors
+        let valueErrors = try sources.flatMap { try $0.refusals(of: settings) }.map { refusal in
+            ConfigurationError(path: Configuration.path(in: refusal.folder), reason: refusal.reason)
+        }
+        let errors = valueErrors + rootErrors
         guard errors.isEmpty else { throw ConfigurationTreeError(errors) }
         
+        self.sources = sources
         self.configurations = configurations.sorted { $0.path < $1.path }
         self.ignored = ignored
         self.ignoredFolders = tree.folders.subtracting(folders)
@@ -56,7 +66,7 @@ public struct ConfigurationTree: Sendable {
     /// Reads from the root down. One that a configuration above it ignores says nothing, however it is written.
     private static func configurations(
         in tree: WorkingTree,
-        style: Style
+        rules: [RuleDeclaration]
     ) throws(ConfigurationTreeError) -> [Configuration] {
         let paths = tree.paths
             .filter { $0.name == Configuration.fileName }
@@ -70,7 +80,7 @@ public struct ConfigurationTree: Sendable {
             guard !isUnderError, !configurations.contains(where: { $0.ignores(path) }) else { continue }
             
             do {
-                configurations.append(try configuration(at: path, in: tree, style: style))
+                configurations.append(try configuration(at: path, in: tree, rules: rules))
             } catch {
                 errors.append(error)
             }
@@ -83,7 +93,7 @@ public struct ConfigurationTree: Sendable {
     private static func configuration(
         at path: Path,
         in tree: WorkingTree,
-        style: Style
+        rules: [RuleDeclaration]
     ) throws(ConfigurationError) -> Configuration {
         let file: File?
         do {
@@ -92,22 +102,13 @@ public struct ConfigurationTree: Sendable {
             throw ConfigurationError(path: path, reason: error.reason)
         }
         
-        return try Configuration(file ?? File(path: path, text: ""), style: style)
-    }
-    
-    /// Where the values of a setting are ones its rule does not accept.
-    private static func errors(of settings: SettingTable, style: Style) -> [ConfigurationError] {
-        style.rules.flatMap { rule in
-            settings.values(of: rule.description.name).compactMap { folder, values -> ConfigurationError? in
-                do throws(ValueError) {
-                    _ = try values.rule(rule, named: rule.description.name, in: folder)
-                    
-                    return nil
-                } catch {
-                    return ConfigurationError(path: Configuration.path(in: folder), reason: error.description)
-                }
-            }
-        }
+        let folder = path.parent ?? .root
+        let present = rules.filter { folder.isUnder($0.folder) }.map { ($0.name, $0) }
+        
+        return try Configuration(
+            file ?? File(path: path, text: ""),
+            rules: Dictionary(present) { first, _ in first }
+        )
     }
     
     /// The folders that the patterns match, and the configurations with one that matches none.

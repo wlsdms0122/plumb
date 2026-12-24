@@ -21,17 +21,19 @@ struct RuleCommand: Command {
     func run(_ arguments: ArgumentList, linter: Linter, in folder: URL) throws -> CommandResult {
         let output = RuleOutput()
         guard let name = arguments.operands.first else {
-            return CommandResult(output: output.list(of: linter.style.rules), status: .clean)
+            return CommandResult(output: output.list(of: linter.declarations), status: .clean)
         }
         guard arguments.operands.count <= 2 else { throw UsageError.unexpectedArgument(arguments.operands[2]) }
-        guard let rule = linter.style.rule(named: RuleName(name)) else { throw UsageError.unknownRule(name) }
+        guard let rule = linter.declarations.first(where: { $0.name.text == name }) else {
+            throw UsageError.unknownRule(name)
+        }
         
-        let text = try output.text(of: rule)
+        let text = output.text(of: rule)
         guard arguments.operands.count == 2 else { return CommandResult(output: text, status: .clean) }
         
         let project = try Project(around: folder)
         let path = try project.path(arguments.operands[1])
-        let configurations = try ConfigurationTree(of: project.tree, style: linter.style)
+        let configurations = try linter.configurations(in: project.tree)
         
         return CommandResult(output: text + "\n" + output.text(of: rule, at: path, in: configurations), status: .clean)
     }

@@ -16,7 +16,7 @@ public struct ExampleVerifier: Sendable {
     
     // MARK: - Initializer
     public init(style: Style) throws(StyleError) {
-        try StyleValidator().validate(style)
+        _ = try StyleSource(style)
         self.style = style
     }
     
@@ -55,9 +55,6 @@ public struct ExampleVerifier: Sendable {
         var reasons = report.unread.map { "\($0.place) is unread: \($0.reason)" }
         if report.judgements.allSatisfy({ $0.judged == 0 }) {
             reasons.append("it shows the rule nothing to judge")
-        }
-        if report.diagnostics.contains(where: { $0.severity == .warning && $0.fix != nil }) {
-            reasons.append("a finding has a fix, and a warning leaves it open whether anything is wrong")
         }
         
         let found = report.diagnostics.map(\.location).sorted()
