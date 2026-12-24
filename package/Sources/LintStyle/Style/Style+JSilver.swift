@@ -102,7 +102,20 @@ extension Style {
             WrappedParagraph.self,
             BoldDensity.self,
             ClosingRemark.self,
-            AwkwardWord.self
+            AwkwardWord.self,
+            TestTarget.self,
+            SuiteName.self,
+            SuiteFile.self,
+            SupportFolder.self,
+            SupportSharing.self,
+            TestTitle.self,
+            TestPrefix.self,
+            TestSection.self,
+            TestSectionMerge.self,
+            TestSubject.self,
+            TestFramework.self,
+            TestExternalFactor.self,
+            TestSourceScan.self
         ]
     )
 }
