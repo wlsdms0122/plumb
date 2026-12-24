@@ -12,7 +12,7 @@ public struct ChildProcessResult {
     // MARK: - Property
     public let output: Data
     public let error: Data
-    public let status: Int32
+    public let ending: ChildProcessEnding
     
     // MARK: - Initializer
     // MARK: - Public

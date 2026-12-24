@@ -31,7 +31,7 @@ struct Git {
             environment: environment
         )
         let result = try process.run()
-        guard result.status == 0 else {
+        guard result.ending == .status(0) else {
             throw RepositoryError.gitFailed(String(decoding: result.error, as: UTF8.self).onOneLine)
         }
         
