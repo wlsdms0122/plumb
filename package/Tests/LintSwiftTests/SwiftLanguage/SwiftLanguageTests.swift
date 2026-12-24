@@ -5,9 +5,9 @@
 //  Created by JSilver on 12/24/26.
 //
 
+import Testing
 import Lint
 import LintSwift
-import Testing
 
 @Suite("SwiftLanguage")
 struct SwiftLanguageTests {
@@ -131,7 +131,7 @@ struct SwiftLanguageTests {
         #expect(file.declarations == [Declaration(name: "a", kind: kind, line: 1)])
     }
     
-    @Test("A file reaches another of its root by a type at its top, not by a name that only looks like it")
+    @Test("A file reaches another of its root by a type, not by a name that only looks like it")
     func readsDependencies() throws {
         // Given
         let files: [Path: String] = [
@@ -158,7 +158,8 @@ struct SwiftLanguageTests {
         // Then
         #expect(file.dependencies == [
             Dependency(target: "Sources/App/Page.swift", name: "Page", line: 3),
-            Dependency(target: "Sources/App/Page.swift", name: "Page", line: 5)
+            Dependency(target: "Sources/App/Page.swift", name: "Page", line: 5),
+            Dependency(target: "Sources/App/Item.swift", name: "Item", line: 6)
         ])
     }
     
@@ -185,7 +186,10 @@ struct SwiftLanguageTests {
         let names = Dictionary(uniqueKeysWithValues: sources.map { ($0.path, $0.dependencies.map(\.name)) })
         #expect(names["Package.swift"] == [])
         #expect(names["Sources/App/Middle.swift"] == ["Base"])
-        #expect(names["Sources/App/Leaf.swift"] == ["Middle"])
+        // The one it has from the class above, and not the one at the top.
+        #expect(names["Sources/App/Leaf.swift"] == ["Middle", "State"])
+        let leaf = sources.first { $0.path == "Sources/App/Leaf.swift" }
+        #expect(leaf?.dependencies.last?.target == "Sources/App/Base.swift")
         #expect(names["Sources/App/Other.swift"] == ["State"])
     }
     
@@ -219,11 +223,11 @@ struct SwiftLanguageTests {
             "Sources/Tool/Base.swift": "open class Root { public enum State {} }\nopen class Base: Root {}",
             "Sources/Tool/Page.swift": "public struct Page { enum State {} }",
             "Sources/App/State.swift": "enum State {}",
-            "Sources/App/Leaf.swift": "class Leaf: Base { var state: State? }",
-            "Sources/App/Alias.swift": "typealias Origin = Base",
+            "Sources/App/Leaf.swift": "import Tool\nclass Leaf: Base { var state: State? }",
+            "Sources/App/Alias.swift": "import Tool\ntypealias Origin = Base",
             "Sources/App/Twig.swift": "class Twig: Origin { var state: State? }",
-            "Sources/App/Base+Open.swift": "extension Base { func open(_ state: State) {} }",
-            "Sources/App/Page.swift": "struct Page { var state: State? }"
+            "Sources/App/Base+Open.swift": "import Tool\nextension Base { func open(_ state: State) {} }",
+            "Sources/App/Page.swift": "import Tool\nstruct Page { var state: State? }"
         ]
         let sut = SwiftLanguage()
         

@@ -40,7 +40,10 @@ let package = Package(
         .executableTarget(name: "plumb", dependencies: ["LintCommandLine", "LintStyle"]),
         .target(name: "LintTestSupport", dependencies: ["Lint"], path: "Tests/LintTestSupport"),
         .testTarget(name: "LintTests", dependencies: ["Lint", "LintTestSupport"]),
-        .testTarget(name: "LintSwiftTests", dependencies: ["Lint", "LintSwift"]),
+        .testTarget(
+            name: "LintSwiftTests",
+            dependencies: ["Lint", "LintSwift", .product(name: "SwiftSyntax", package: "swift-syntax")]
+        ),
         .testTarget(name: "LintStyleTests", dependencies: ["Lint", "LintSwift", "LintStyle", "LintTestSupport"]),
         .testTarget(name: "LintCommandLineTests", dependencies: ["Lint", "LintCommandLine", "LintTestSupport"])
     ]

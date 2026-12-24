@@ -10,11 +10,23 @@ import SwiftSyntax
 
 /// Walks a file for its comments. A `// MARK:` is a heading, so it is a comment by itself.
 final class CommentCollector: SyntaxVisitor {
+    struct Entry {
+        let comment: Comment
+        /// The offset each of its markers starts at: one for each line, or the one of a block.
+        let starts: [Int]
+        /// The token it is before, or none where it is after code on its line.
+        let token: TokenSyntax?
+    }
+    
     // MARK: - Property
-    private(set) var comments: [Comment] = []
+    private(set) var entries: [Entry] = []
     private let file: SwiftFile
     /// Whether a comment on the next line can go on with the last one.
     private var isOpen = false
+    
+    var comments: [Comment] {
+        entries.map(\.comment)
+    }
     
     // MARK: - Initializer
     init(file: SwiftFile) {
@@ -24,61 +36,75 @@ final class CommentCollector: SyntaxVisitor {
     
     // MARK: - Lifecycle
     override func visit(_ token: TokenSyntax) -> SyntaxVisitorContinueKind {
-        add(token.leadingTrivia, at: token.position)
-        add(token.trailingTrivia, at: token.endPositionBeforeTrailingTrivia)
+        add(token.leadingTrivia, at: token.position, before: token)
+        add(token.trailingTrivia, at: token.endPositionBeforeTrailingTrivia, before: nil)
         
         return .skipChildren
     }
     
     // MARK: - Public
     // MARK: - Private
-    private func add(_ trivia: Trivia, at start: AbsolutePosition) {
+    private func add(_ trivia: Trivia, at start: AbsolutePosition, before token: TokenSyntax?) {
         var position = start
         var isAlone = start.utf8Offset == 0
         for piece in trivia {
             let line = file.line(at: position)
+            let comment: Comment?
+            var isJoining = false
             switch piece {
             case let .lineComment(text):
-                let isJoining = isAlone && Mark(comment: text, line: line) == nil
-                add(lineComment(text, isDocumentation: false, at: line), isJoining: isJoining)
+                comment = lineComment(text, isDocumentation: false, at: line)
+                isJoining = isAlone && Mark(comment: text, line: line) == nil
                 
             case let .docLineComment(text):
-                add(lineComment(text, isDocumentation: true, at: line), isJoining: isAlone)
+                comment = lineComment(text, isDocumentation: true, at: line)
+                isJoining = isAlone
                 
             case let .blockComment(text):
-                add(blockComment(text, isDocumentation: false, at: line), isJoining: false)
-                isAlone = false
+                comment = blockComment(text, isDocumentation: false, at: line)
                 
             case let .docBlockComment(text):
-                add(blockComment(text, isDocumentation: true, at: line), isJoining: false)
-                isAlone = false
+                comment = blockComment(text, isDocumentation: true, at: line)
                 
             case .newlines, .carriageReturns, .carriageReturnLineFeeds:
+                comment = nil
                 isAlone = true
                 
             default:
-                break
+                comment = nil
+            }
+            if let comment {
+                add(
+                    Entry(comment: comment, starts: [position.utf8Offset], token: isAlone ? token : nil),
+                    isJoining: isJoining
+                )
+                isAlone = isAlone && comment.form == .line
             }
             position += piece.sourceLength
         }
     }
     
-    /// Adds `comment`, to the last one where both are alone on lines that follow each other and have one marker.
-    private func add(_ comment: Comment, isJoining: Bool) {
+    /// Adds `entry`, to the last one where both are alone on lines that follow each other and have one marker.
+    private func add(_ entry: Entry, isJoining: Bool) {
+        let comment = entry.comment
         if
-            isOpen, isJoining, let last = comments.last,
-            last.isDocumentation == comment.isDocumentation,
-            last.line + last.lines.count == comment.line
+            isOpen, isJoining, let last = entries.last,
+            last.comment.isDocumentation == comment.isDocumentation,
+            last.comment.line + last.comment.lines.count == comment.line
         {
-            comments[comments.count - 1] = Comment(
-                form: .line,
-                isDocumentation: last.isDocumentation,
-                line: last.line,
-                lines: last.lines + comment.lines,
-                texts: last.texts + comment.texts
+            entries[entries.count - 1] = Entry(
+                comment: Comment(
+                    form: .line,
+                    isDocumentation: comment.isDocumentation,
+                    line: last.comment.line,
+                    lines: last.comment.lines + comment.lines,
+                    texts: last.comment.texts + comment.texts
+                ),
+                starts: last.starts + entry.starts,
+                token: entry.token
             )
         } else {
-            comments.append(comment)
+            entries.append(entry)
         }
         isOpen = isJoining
     }
