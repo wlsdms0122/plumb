@@ -104,7 +104,7 @@ struct FixerTests {
             sentence: "",
             reason: "",
             severity: .error,
-            examples: []
+            examples: [Example(configuration: "rules.length = { count = 1 }")]
         )
         static let standard: Length? = nil
         

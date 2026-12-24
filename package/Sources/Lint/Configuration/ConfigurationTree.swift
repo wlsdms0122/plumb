@@ -16,8 +16,7 @@ public struct ConfigurationTree: Sendable {
     let sourceRoots: Set<Path>
     /// The folders all of whose files are passed over.
     private let ignoredFolders: Set<Path>
-    /// What sets each rule, the configuration of an inner folder before that of a folder around it.
-    private let settings: [RuleName: [(setting: Setting, configuration: Configuration)]]
+    let settings: SettingTable
     
     // MARK: - Initializer
     /// Reads the configurations in `tree`, which has every file, those to pass over included.
@@ -25,28 +24,27 @@ public struct ConfigurationTree: Sendable {
         let configurations = try Self.configurations(in: tree, style: style)
         let ignored = Set(tree.paths.filter { path in configurations.contains { $0.ignores(path) } })
         let folders = tree.removing(ignored).folders
-        let settings = configurations.flatMap { configuration in
-            configuration.settings.map { (name: $0.key, value: (setting: $0.value, configuration: configuration)) }
-        }
+        let settings = SettingTable(configurations.flatMap { configuration in
+            configuration.settings.map { SettingEntry(rule: $0.key, folder: configuration.folder, setting: $0.value) }
+        })
+        
+        // Each of these rests on every configuration being read.
+        let (sourceRoots, rootErrors) = Self.sourceRoots(of: configurations, among: folders)
+        let errors = Self.errors(of: settings, style: style) + rootErrors
+        guard errors.isEmpty else { throw ConfigurationTreeError(errors) }
         
         self.configurations = configurations.sorted { $0.path < $1.path }
         self.ignored = ignored
         self.ignoredFolders = tree.folders.subtracting(folders)
-        self.sourceRoots = try Self.sourceRoots(of: configurations, among: folders)
-        self.settings = Dictionary(grouping: settings, by: \.name).mapValues { settings in
-            settings.map(\.value).sorted {
-                $0.configuration.folder.names.count > $1.configuration.folder.names.count
-            }
-        }
+        self.sourceRoots = sourceRoots
+        self.settings = settings
     }
     
     // MARK: - Public
     /// The setting in force at `place` for the rule `name` and the configuration that gives it, or none where no
     /// configuration sets the rule there.
     public func setting(of name: RuleName, at place: Place) -> (setting: Setting, configuration: Path)? {
-        settings[name]?
-            .first { place.isUnder($0.configuration.folder) }
-            .map { ($0.setting, $0.configuration.path) }
+        settings.entry(of: name, at: place).map { ($0.setting, Configuration.path(in: $0.folder)) }
     }
     
     /// Whether nothing at `path` is judged: it is a file that is passed over, or a folder with no other in it.
@@ -97,10 +95,26 @@ public struct ConfigurationTree: Sendable {
         return try Configuration(file ?? File(path: path, text: ""), style: style)
     }
     
+    /// Where the values of a setting are ones its rule does not accept.
+    private static func errors(of settings: SettingTable, style: Style) -> [ConfigurationError] {
+        style.rules.flatMap { rule in
+            settings.values(of: rule.description.name).compactMap { folder, values -> ConfigurationError? in
+                do throws(ValueError) {
+                    _ = try values.rule(rule, named: rule.description.name, in: folder)
+                    
+                    return nil
+                } catch {
+                    return ConfigurationError(path: Configuration.path(in: folder), reason: error.description)
+                }
+            }
+        }
+    }
+    
+    /// The folders that the patterns match, and the configurations with one that matches none.
     private static func sourceRoots(
         of configurations: [Configuration],
         among folders: Set<Path>
-    ) throws(ConfigurationTreeError) -> Set<Path> {
+    ) -> (Set<Path>, [ConfigurationError]) {
         var roots: Set<Path> = []
         var errors: [ConfigurationError] = []
         for configuration in configurations {
@@ -113,8 +127,7 @@ public struct ConfigurationTree: Sendable {
                 errors.append(ConfigurationError(path: configuration.path, reason: reason))
             }
         }
-        guard errors.isEmpty else { throw ConfigurationTreeError(errors) }
         
-        return roots
+        return (roots, errors)
     }
 }

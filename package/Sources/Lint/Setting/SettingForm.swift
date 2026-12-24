@@ -12,6 +12,8 @@ public struct SettingForm: Sendable {
     public let keys: [String]
     /// What the style gives under each key, as TOML writes it. Nothing where the rule has no standard.
     public let standard: [String: String]
+    /// Whether the rule judges where no configuration gives it values.
+    public let hasStandard: Bool
     
     // MARK: - Initializer
     public init(of rule: any Rule.Type) throws(StyleError) {
@@ -37,6 +39,7 @@ public struct SettingForm: Sendable {
         
         self.keys = keys.sorted()
         self.standard = standard.mapValues(\.text)
+        self.hasStandard = rule.standard != nil
     }
     
     // MARK: - Public

@@ -53,11 +53,16 @@ public struct Configuration: Sendable {
         self.path = path
         self.ignored = try Self.patterns("ignored", in: table)
         self.sourceRoots = try Self.patterns("source_roots", in: table)
-        self.settings = try Self.settings(table["rules"] ?? .table([:]), in: folder, style: style)
+        self.settings = try Self.settings(table["rules"] ?? .table([:]), style: style)
         self.exceptions = exceptions
     }
     
     // MARK: - Public
+    /// The place of the configuration in `folder`.
+    static func path(in folder: Path) -> Path {
+        folder.appending(fileName)
+    }
+    
     /// Whether it names the file at `path` as one to pass over.
     func ignores(_ path: Path) -> Bool {
         ignored.contains { $0.matches(.path(path), from: folder) }
@@ -80,7 +85,6 @@ public struct Configuration: Sendable {
     
     private static func settings(
         _ value: Value,
-        in folder: Path,
         style: Style
     ) throws(ValueError) -> [RuleName: Setting] {
         guard case let .table(entries) = value else {
@@ -89,12 +93,15 @@ public struct Configuration: Sendable {
         
         var settings: [RuleName: Setting] = [:]
         for (name, value) in entries.sorted(by: { $0.key < $1.key }) {
-            let path = [ValueKey(stringValue: "rules"), ValueKey(stringValue: name)]
+            let key = "rules.\(name)"
             guard let rule = style.rule(named: RuleName(name)) else {
-                throw .invalidValue(key: ValueKey.path(path), reason: "there is no rule `\(name)`")
+                throw .invalidValue(key: key, reason: "there is no rule `\(name)`")
             }
             
-            settings[RuleName(name)] = try Setting(value, of: rule, at: path, in: folder)
+            // A style whose rules have no form is refused before a configuration is read.
+            guard let form = try? SettingForm(of: rule) else { continue }
+            
+            settings[RuleName(name)] = try Setting(value, of: form, at: key)
         }
         
         return settings

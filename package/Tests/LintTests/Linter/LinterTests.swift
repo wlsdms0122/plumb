@@ -27,7 +27,7 @@ struct LinterTests {
             sentence: "",
             reason: "",
             severity: .error,
-            examples: []
+            examples: [Example(configuration: "rules.stray = { kind = \"none\" }")]
         )
         static let standard: Stray? = nil
         

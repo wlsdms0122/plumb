@@ -8,7 +8,7 @@
 /// Why the configurations of a repository do not read.
 public struct ConfigurationTreeError: Error, Hashable, Sendable, CustomStringConvertible {
     // MARK: - Property
-    /// One for each file that does not read, in the order of their places.
+    /// One for each file that does not read, the first there was, in the order of their places.
     public let errors: [ConfigurationError]
     
     public var description: String {
@@ -17,7 +17,7 @@ public struct ConfigurationTreeError: Error, Hashable, Sendable, CustomStringCon
     
     // MARK: - Initializer
     init(_ errors: [ConfigurationError]) {
-        self.errors = errors.sorted { $0.path < $1.path }
+        self.errors = Dictionary(errors.map { ($0.path, $0) }) { first, _ in first }.values.sorted { $0.path < $1.path }
     }
     
     // MARK: - Public

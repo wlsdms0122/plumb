@@ -64,15 +64,20 @@ public struct Linter: Sendable {
     ) throws -> Outcome {
         let description = type.description
         let standard = type.standard
+        var valued: [Path: R] = [:]
+        for (folder, values) in configurations.settings.values(of: description.name) {
+            valued[folder] = try values.rule(type, named: description.name, in: folder)
+        }
         
         // The subjects are read whether or not the rule is in force anywhere.
         let result = repository.read(R.Input.self)
         var judged = 0
         var findings: [Finding] = []
         for subject in result.subjects {
-            let rule: R? = switch configurations.setting(of: description.name, at: subject.place)?.setting {
+            let entry = configurations.settings.entry(of: description.name, at: subject.place)
+            let rule: R? = switch entry?.setting {
             case nil, .enabled: standard
-            case let .values(rule): rule as? R
+            case .values: entry.flatMap { valued[$0.folder] }
             case .disabled: nil
             }
             guard let rule else { continue }

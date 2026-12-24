@@ -130,7 +130,7 @@ struct StyleValidatorTests {
         
         // Then
         #expect(sut.configuration == "a/plumb.toml")
-        #expect(sut.setting.text(of: "folder-ban", in: "a") == text)
+        #expect(sut.setting.text(of: "folder-ban") == text)
         #expect(try SettingForm(of: FolderBan.self).keys == ["folders", "names"])
         #expect(try SettingForm(of: WordBan.self).standard == ["word": "\"bad\""])
     }

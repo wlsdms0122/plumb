@@ -130,6 +130,29 @@ struct ConfigurationTreeTests {
         #expect(error?.errors.map(\.path) == ["a/plumb.toml", "b/plumb.toml"])
     }
     
+    @Test("Values and source roots are looked at together, once every configuration reads otherwise", arguments: [
+        ("", [
+            "a/plumb.toml: `rules.word-ban.word`: it is a string and not integer",
+            "b/plumb.toml: no folder is the source root `c`"
+        ]),
+        ("ruels = {}", ["d/plumb.toml: there is no key `ruels`"])
+    ])
+    func looksLastAtValues(text: String, expected: [String]) {
+        // Given
+        let tree = tree([
+            "a/plumb.toml": "source_roots = [\"c\"]\nrules.word-ban = { word = 1 }",
+            "b/plumb.toml": "source_roots = [\"c\"]",
+            "d/plumb.toml": text
+        ])
+        let sut = ConfigurationTree.self
+        
+        // When
+        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, style: style) }
+        
+        // Then
+        #expect(error?.errors.map(\.description) == expected)
+    }
+    
     @Test("The files that patterns match are ignored, each from its own folder")
     func ignoresFiles() throws {
         // Given

@@ -28,7 +28,13 @@ struct ConfigurationTests {
             sentence: "",
             reason: "",
             severity: .error,
-            examples: []
+            examples: [Example(configuration: """
+                [rules.shaped]
+                named_parts = [{ full_name = "a", width = 1.0 }]
+                max_url_sizes = {}
+                side = "left"
+                is_strict = true
+                """)]
         )
         static let standard: Shaped? = nil
         
@@ -69,7 +75,7 @@ struct ConfigurationTests {
             sentence: "",
             reason: "",
             severity: .error,
-            examples: []
+            examples: [Example(configuration: "rules.limited = { limit = 1 }")]
         )
         static let standard: Limited? = nil
         
@@ -130,7 +136,7 @@ struct ConfigurationTests {
             Issue.record("the settings are \(sut.settings)")
             return
         }
-        let shaped = try #require(values as? Shaped)
+        let shaped = try values.rule(Shaped.self, named: "shaped", in: .root)
         #expect(sut.settings.count == 3)
         #expect(sut.sourceRoots.map(\.text) == ["Sources/*"])
         #expect(sut.exceptions.map(\.rule) == ["word-ban"])
@@ -238,10 +244,11 @@ struct ConfigurationTests {
     ])
     func throwsOnMistake(text: String, expected: String) {
         // Given
-        let sut = Configuration.self
+        let sut = ConfigurationTree.self
+        let tree = WorkingTree(files: [file(text)])
         
         // When
-        let error = #expect(throws: ConfigurationError.self) { try sut.init(file(text), style: style) }
+        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, style: style) }
         
         // Then
         #expect(error?.description == "a/plumb.toml: \(expected)")
@@ -290,22 +297,25 @@ struct ConfigurationTests {
         ),
         (
             "{ named_parts = [], max_url_sizes = {}, side = 2020-01-01, is_strict = true }",
-            "`rules.shaped.side`: it is a string and not date"
+            "`rules.shaped.side`: no value of a rule is a date"
         ),
         (
             "{ named_parts = [{ full_name = \"a\", width = 1.0, wide = 1 }], max_url_sizes = {}, side = \"left\", "
                 + "is_strict = true }",
             "there is no key `rules.shaped.named_parts[0].wide`"
+        ),
+        (
+            "{ named_parts = [], max_url_sizes = { a = 10:00:00 }, side = \"left\", is_strict = true }",
+            "`rules.shaped.max_url_sizes`: no value of a rule is a time"
         )
     ])
     func takesNoTypeForAnother(values: String, expected: String) {
         // Given
-        let sut = Configuration.self
+        let sut = ConfigurationTree.self
+        let tree = WorkingTree(files: [file("rules.shaped = \(values)")])
         
         // When
-        let error = #expect(throws: ConfigurationError.self) {
-            try sut.init(file("rules.shaped = \(values)"), style: style)
-        }
+        let error = #expect(throws: ConfigurationTreeError.self) { try sut.init(of: tree, style: style) }
         
         // Then
         #expect(error?.description == "a/plumb.toml: \(expected)")

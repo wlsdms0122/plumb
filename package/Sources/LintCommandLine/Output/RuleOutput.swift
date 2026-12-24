@@ -48,7 +48,7 @@ struct RuleOutput {
             return lines(["At \(path) no configuration sets it\(isIgnored ? "" : ", and \(force)")."] + ending)
         }
         
-        let text = setting.text(of: name, in: configuration.parent ?? .root).split(separator: "\n").map { "    \($0)" }
+        let text = setting.text(of: name).split(separator: "\n").map { "    \($0)" }
         
         return lines(["At \(path), from \(configuration):"] + text + ending)
     }
