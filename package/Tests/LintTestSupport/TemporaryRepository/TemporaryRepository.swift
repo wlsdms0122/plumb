@@ -33,6 +33,14 @@ public final class TemporaryRepository {
         try bytes.write(to: location)
     }
     
+    /// Puts a symbolic link at `path`, which leads to `target`.
+    public func link(_ path: String, to target: String) throws {
+        try FileManager.default.createSymbolicLink(
+            atPath: folder.appending(path: path).path(percentEncoded: false),
+            withDestinationPath: target
+        )
+    }
+    
     public func read(_ path: String) throws -> String {
         try String(contentsOf: folder.appending(path: path), encoding: .utf8)
     }

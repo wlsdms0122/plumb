@@ -185,6 +185,35 @@ struct CommandRunnerTests {
         }
     }
     
+    @Test("In a path `.`, `..` and a `/` at its end mean what they do to the system", arguments: [
+        ("./b.txt", "a/b.txt"), ("../a//b.txt", "a/b.txt"), ("../../ROOT/a/b.txt", "a/b.txt"), ("..", "."),
+        ("../c/", "c"), ("../c/d/.", "c/d"), ("link/../e.txt", "c/e.txt"), ("link/..", "c"),
+        ("b.txt/", nil), ("b.txt/.", nil), ("b.txt/../b.txt", nil), ("gone/../b.txt", nil), ("link/../b.txt", nil),
+        ("../../b.txt", nil)
+    ])
+    func readsPath(text: String, expected: String?) throws {
+        // Given
+        let repository = try repository(["a/b.txt": "bad", "c/e.txt": "bad", "c/d/f.txt": "bad"])
+        try repository.link("a/link", to: "../c/d")
+        let folder = repository.folder.appending(path: "a", directoryHint: .isDirectory)
+        let path = text.replacing("ROOT", with: repository.folder.lastPathComponent)
+        let places = ["a/b.txt", "c/d/f.txt", "c/e.txt"].filter { place in
+            expected == "." || place == expected || place.hasPrefix("\(expected ?? "")/")
+        }
+        
+        // When
+        let relative = sut.run(["check", path], in: folder)
+        let absolute = sut.run(["check", folder.path(percentEncoded: false) + path], in: repository.folder)
+        
+        // Then
+        #expect(relative.output.split(separator: "\n").dropLast().map(String.init) == places.map { place in
+            "\(place):1: error: it has `bad` [word-ban]"
+        })
+        #expect(relative.status == (expected == nil ? .incomplete : .errors))
+        #expect(absolute.output == relative.output)
+        #expect(absolute.status == relative.status)
+    }
+    
     @Test("An ignored file is not opened")
     func leavesIgnoredShut() throws {
         // Given
@@ -459,6 +488,7 @@ struct CommandRunnerTests {
         (["fix", "--json"], "there is no option `--json`"),
         (["check", "Suorces"], "nothing of the repository is at `Suorces`"),
         (["check", "sources"], "nothing of the repository is at `sources`"),
+        (["check", "Sources/../sources"], "nothing of the repository is at `Sources/../sources`"),
         (["check", ""], "nothing of the repository is at ``"),
         (["check", "../.."], "nothing of the repository is at `../..`"),
         (["check", "/"], "nothing of the repository is at `/`"),
