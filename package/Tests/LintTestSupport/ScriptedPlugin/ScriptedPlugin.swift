@@ -22,7 +22,8 @@ public final class ScriptedPlugin {
     // MARK: - Initializer
     /// - Parameter script: What it does, with the question in `$question`.
     public init(running script: String) throws {
-        location = FileManager.default.temporaryDirectory.appending(path: "plugin-\(UUID().uuidString)")
+        // The first start of a program in the temporary folder of the system takes seconds.
+        location = BuiltProduct.folder.appending(path: "plugin-\(UUID().uuidString)")
         try Data("#!/bin/sh\nquestion=$(cat)\n\(script)\n".utf8).write(to: location)
         try FileManager.default.setAttributes(
             [.posixPermissions: 0o755],
