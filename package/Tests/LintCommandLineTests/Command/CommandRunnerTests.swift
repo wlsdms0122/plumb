@@ -23,7 +23,7 @@ struct CommandRunnerTests {
     @Test("The exit status tells clean from errors from not judged", arguments: [
         (["a.toy": Data("good".utf8)], CommandStatus.clean),
         (["a.toy": Data("bad".utf8)], .errors),
-        (["a/lint.toml": Data("ignored = [\"*.log\"]".utf8)], .errors),
+        (["a/plumb.toml": Data("ignored = [\"*.log\"]".utf8)], .errors),
         (["Sources/App/a.toy": Data([0xFF])], .clean)
     ])
     func tellsStatus(files: [String: Data], status: CommandStatus) throws {
@@ -63,7 +63,7 @@ struct CommandRunnerTests {
     func writesText() throws {
         // Given
         let repository = try repository([
-            "lint.toml": """
+            "plumb.toml": """
                 source_roots = ["Sources/*"]
                 ignored = ["*.log", "old.txt"]
 
@@ -78,7 +78,7 @@ struct CommandRunnerTests {
                 text = "bad"
                 reason = "It is old."
                 """,
-            "a/lint.toml": "rules.word-ban = { off = \"It is a test.\" }",
+            "a/plumb.toml": "rules.word-ban = { off = \"It is a test.\" }",
             "Sources/App/a.toy": "good\nbad",
             "Sources/App/b.toy": "bad",
             "b.toy": "",
@@ -91,9 +91,9 @@ struct CommandRunnerTests {
         // Then
         #expect(result.output == """
             Sources/App/a.toy:2: error: it has `bad` [word-ban]
-            lint.toml:12: error: it has `bad` [word-ban]
-            lint.toml: unused: ignored *.log
-            lint.toml: unused: word-ban at gone/**: bad
+            plumb.toml:12: error: it has `bad` [word-ban]
+            plumb.toml: unused: ignored *.log
+            plumb.toml: unused: word-ban at gone/**: bad
             b.toy: unrooted
             word-ban: judged 4 of 5, 1 hidden
             2 errors, 0 warnings, 2 unused, 0 unread, 1 ignored
@@ -119,7 +119,7 @@ struct CommandRunnerTests {
     func writesJSON() throws {
         // Given
         let repository = try repository([
-            "a/lint.toml": """
+            "a/plumb.toml": """
                 ignored = ["*.log", "old.txt"]
 
                 [[exclusions]]
@@ -140,8 +140,8 @@ struct CommandRunnerTests {
             #"{"diagnostics":[{"fixable":true,"line":1,"message":"it has `bad`","place":"Sources/App/a.toy","#,
             #""rule":"word-ban","severity":"error"}],"ignored":1,"#,
             #""rules":[{"hidden":0,"judged":4,"read":4,"rule":"word-ban"}],"unread":[],"unrooted":["b.toy"],"#,
-            #""unused":[{"configuration":"a/lint.toml","pattern":"*.log"},"#,
-            #"{"configuration":"a/lint.toml","pattern":"gone/**","rule":"word-ban"}]}"#,
+            #""unused":[{"configuration":"a/plumb.toml","pattern":"*.log"},"#,
+            #"{"configuration":"a/plumb.toml","pattern":"gone/**","rule":"word-ban"}]}"#,
             "\n"
         ].joined())
     }
@@ -150,7 +150,7 @@ struct CommandRunnerTests {
     func reportsAlikeFromAnywhere() throws {
         // Given
         let repository = try repository([
-            "a/lint.toml": "rules.word-ban = { word = \"good\" }",
+            "a/plumb.toml": "rules.word-ban = { word = \"good\" }",
             "a/b/text.txt": "bad\ngood",
             "text.txt": "bad\ngood"
         ])
@@ -178,7 +178,7 @@ struct CommandRunnerTests {
     @Test("An ignored file is not opened")
     func leavesIgnoredShut() throws {
         // Given
-        let repository = try repository(["lint.toml": "ignored = [\"shut.txt\"]", "shut.txt": "bad"])
+        let repository = try repository(["plumb.toml": "ignored = [\"shut.txt\"]", "shut.txt": "bad"])
         try FileManager.default.setAttributes(
             [.posixPermissions: 0],
             ofItemAtPath: repository.folder.appending(path: "shut.txt").path(percentEncoded: false)
@@ -196,7 +196,7 @@ struct CommandRunnerTests {
     func acceptsIgnoredPath() throws {
         // Given
         let repository = try repository([
-            "lint.toml": "ignored = [\"old/**\"]",
+            "plumb.toml": "ignored = [\"old/**\"]",
             "old/text.txt": "bad",
             "text.txt": "bad"
         ])
@@ -258,29 +258,29 @@ struct CommandRunnerTests {
         // Given
         let repository = try repository([
             "a\nb\u{1B}.txt": "bad",
-            "lint.toml": "ignored = [\"c\\td\"]"
+            "plumb.toml": "ignored = [\"c\\td\"]"
         ])
-        let broken = try self.repository(["lint.toml": "\"a\\u001Bb\" = 1"])
+        let broken = try self.repository(["plumb.toml": "\"a\\u001Bb\" = 1"])
         
         // When
         let results = [sut.run(["fix"], in: repository.folder), sut.run(["check"], in: broken.folder)]
         
         // Then
         #expect(results[0].output.hasPrefix("a\\nb\\u001B.txt: fixed\n"))
-        #expect(results[0].output.contains("\nlint.toml: unused: ignored c\\td\n"))
-        #expect(results[1].error == "tool: lint.toml: there is no key `a\\u001Bb`\n")
+        #expect(results[0].output.contains("\nplumb.toml: unused: ignored c\\td\n"))
+        #expect(results[1].error == "tool: plumb.toml: there is no key `a\\u001Bb`\n")
     }
     
     @Test("A rule asked for at an ignored place says that nothing is judged there", arguments: [
-        ("a/old.txt", "a/lint.toml:\n    [rules.word-ban]\n    word = \"good\"\n"),
-        ("a/old", "a/lint.toml:\n    [rules.word-ban]\n    word = \"good\"\n"),
+        ("a/old.txt", "a/plumb.toml:\n    [rules.word-ban]\n    word = \"good\"\n"),
+        ("a/old", "a/plumb.toml:\n    [rules.word-ban]\n    word = \"good\"\n"),
         ("old.txt", nil)
     ])
     func showsIgnored(path: String, setting: String?) throws {
         // Given
         let repository = try repository([
-            "lint.toml": "ignored = [\"old.txt\"]",
-            "a/lint.toml": "ignored = [\"old/**\", \"old.txt\"]\nrules.word-ban = { word = \"good\" }",
+            "plumb.toml": "ignored = [\"old.txt\"]",
+            "a/plumb.toml": "ignored = [\"old/**\", \"old.txt\"]\nrules.word-ban = { word = \"good\" }",
             "a/old.txt": "bad",
             "a/old/text.txt": "bad",
             "old.txt": "bad"
@@ -334,18 +334,18 @@ struct CommandRunnerTests {
     }
     
     @Test("A rule is shown with the setting in force at a path and the file that gave it", arguments: [
-        ("a/b", "At a/b, from a/lint.toml:\n    [rules.word-ban]\n    word = \"good\"\n"),
-        ("c", "At c, from c/lint.toml:\n    [rules]\n    word-ban = \"standard\"\n"),
-        ("d/text.txt", "At d/text.txt, from d/lint.toml:\n    [rules.word-ban]\n    off = \"It is old.\"\n"),
+        ("a/b", "At a/b, from a/plumb.toml:\n    [rules.word-ban]\n    word = \"good\"\n"),
+        ("c", "At c, from c/plumb.toml:\n    [rules]\n    word-ban = \"standard\"\n"),
+        ("d/text.txt", "At d/text.txt, from d/plumb.toml:\n    [rules.word-ban]\n    off = \"It is old.\"\n"),
         (".", "At . no configuration sets it, and it has its standard.\n")
     ])
     func showsSetting(path: String, expected: String) throws {
         // Given
         let repository = try repository([
-            "a/lint.toml": "rules.word-ban = { word = \"good\" }",
+            "a/plumb.toml": "rules.word-ban = { word = \"good\" }",
             "a/b/text.txt": "",
-            "c/lint.toml": "rules.word-ban = \"standard\"",
-            "d/lint.toml": "rules.word-ban = { off = \"It is old.\" }",
+            "c/plumb.toml": "rules.word-ban = \"standard\"",
+            "d/plumb.toml": "rules.word-ban = { off = \"It is old.\" }",
             "d/text.txt": ""
         ])
         
@@ -413,12 +413,12 @@ struct CommandRunnerTests {
     func refusesConfigurations(command: String) throws {
         // Given
         let repository = try repository([
-            "lint.toml": "rule = {}",
+            "plumb.toml": "rule = {}",
             "a.txt": "bad"
         ])
         let inner = try self.repository([
-            "b/lint.toml": "\nrules = [",
-            "a/lint.toml": "rules.word-bun = {}",
+            "b/plumb.toml": "\nrules = [",
+            "a/plumb.toml": "rules.word-bun = {}",
             "a.txt": "bad"
         ])
         
@@ -426,11 +426,11 @@ struct CommandRunnerTests {
         let results = [repository, inner].map { sut.run([command], in: $0.folder) }
         
         // Then
-        #expect(results[0].error == "tool: lint.toml: there is no key `rule`\n")
+        #expect(results[0].error == "tool: plumb.toml: there is no key `rule`\n")
         let lines = results[1].error.split(separator: "\n")
         #expect(lines.count == 2)
-        #expect(lines.first == "tool: a/lint.toml: `rules.word-bun`: there is no rule `word-bun`")
-        #expect(lines.last?.hasPrefix("tool: b/lint.toml:2: ") == true)
+        #expect(lines.first == "tool: a/plumb.toml: `rules.word-bun`: there is no rule `word-bun`")
+        #expect(lines.last?.hasPrefix("tool: b/plumb.toml:2: ") == true)
         #expect(results.map(\.output) == ["", ""])
         #expect(results.map(\.status) == [.incomplete, .incomplete])
         #expect(try inner.read("a.txt") == "bad")
@@ -457,7 +457,7 @@ struct CommandRunnerTests {
     private func repository(_ files: [String: String]) throws -> TemporaryRepository {
         let repository = try TemporaryRepository()
         if files["Sources/App/a.toy"] != nil {
-            try repository.write(Self.configuration, to: "lint.toml")
+            try repository.write(Self.configuration, to: "plumb.toml")
         }
         for (path, text) in files {
             try repository.write(text, to: path)

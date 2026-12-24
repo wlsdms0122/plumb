@@ -18,7 +18,7 @@ An example written for a reader goes stale, because nothing reads it but people.
 |---|---|
 | files | each file's path and text: the whole of a working tree, but for the configuration below |
 | contents | each [content](../PLUMB-6/SPEC.md#contents) beside the working tree that the rule turns on, already read |
-| configuration | the text of a [`lint.toml`](../PLUMB-11/SPEC.md) at its root, a file of the working tree like any other, where the example needs one. The [source roots](../PLUMB-10/SPEC.md) and the values an example needs are written here and nowhere else |
+| configuration | the text of a [`plumb.toml`](../PLUMB-11/SPEC.md) at its root, a file of the working tree like any other, where the example needs one. The [source roots](../PLUMB-10/SPEC.md) and the values an example needs are written here and nowhere else |
 | findings | the place, and the line where there is one, of each finding. None for an example of the sentence being true |
 | fixed | the text of each file the fixes change, after them. Only for an example of a rule that has fixes, and then always where there is a finding with one |
 

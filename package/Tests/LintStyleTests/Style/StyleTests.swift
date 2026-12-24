@@ -61,7 +61,7 @@ struct StyleTests {
         // Given
         let style = Style(languages: [ToyLanguage()], rules: Style.jsilver.rules)
         let files: [Path: String] = [
-            "lint.toml": "source_roots = [\"Sources/*\"]",
+            "plumb.toml": "source_roots = [\"Sources/*\"]",
             "Sources/App/Format/Format.toy": "type Format\nuse Page",
             "Sources/App/Page/Page.toy": "type Page\n# 1\n# 2\n# 3\n# 4\n# 5\n# 6\nuse Format",
             "Sources/App/Page/Leaf/Leaf.toy": "type Leaf"
@@ -96,7 +96,7 @@ struct StyleTests {
         
         // When
         let report = try sut.report(on: ContentSet([WorkingTree(files: [
-            File(path: "lint.toml", text: configuration),
+            File(path: "plumb.toml", text: configuration),
             File(path: "Sources/App/Page/Page.swift", text: "struct Page {}"),
             File(path: "Sources/App/Page/image.png", bytes: Data("APP-1".utf8) + Data([0xFF]))
         ])]))
@@ -111,8 +111,8 @@ struct StyleTests {
     func setsGroupWhereItIs() throws {
         // Given
         let files: [Path: String] = [
-            "lint.toml": "source_roots = [\"Sources/*\"]",
-            "Sources/App/Format/lint.toml": "rules.sibling-cycle = { off = \"It is a test.\" }",
+            "plumb.toml": "source_roots = [\"Sources/*\"]",
+            "Sources/App/Format/plumb.toml": "rules.sibling-cycle = { off = \"It is a test.\" }",
             "Sources/App/Format/Format/Format.swift": "struct Format { let page: Page }",
             "Sources/App/Format/Field/Field.swift": "struct Field { let width: Width }",
             "Sources/App/Format/Width/Width.swift": "struct Width { let field: Field }",
@@ -136,8 +136,8 @@ struct StyleTests {
     func ignoresBroken() throws {
         // Given
         let files: [Path: String] = [
-            "lint.toml": "ignored = [\"fixture/**\"]",
-            "fixture/lint.toml": "this is no TOML",
+            "plumb.toml": "ignored = [\"fixture/**\"]",
+            "fixture/plumb.toml": "this is no TOML",
             "fixture/Broken.swift": "struct {",
             "Page.swift": "let pages = [1,]"
         ]

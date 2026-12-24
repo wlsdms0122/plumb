@@ -13,7 +13,7 @@ public struct Example: Sendable {
     public let files: [Path: String]
     /// What the repository holds beside its files, where the rule is about that.
     public let contents: [any RepositoryContent]
-    /// The text of the `lint.toml` at the root. The source roots and the values that the example needs are here.
+    /// The text of the `plumb.toml` at the root. The source roots and the values that the example needs are here.
     public let configuration: String?
     /// In any order. A clean example has none.
     public let findings: [Location]

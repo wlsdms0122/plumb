@@ -5,10 +5,10 @@
 //  Created by JSilver on 12/24/26.
 //
 
-/// One `lint.toml`: what a repository says of itself to a style, for the folder the file stands in and all below it.
+/// One `plumb.toml`: what a repository says of itself to a style, for the folder the file stands in and all below it.
 public struct Configuration: Sendable {
     // MARK: - Property
-    public static let fileName = "lint.toml"
+    public static let fileName = "plumb.toml"
     
     /// The place of the file.
     let path: Path

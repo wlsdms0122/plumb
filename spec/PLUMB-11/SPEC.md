@@ -4,7 +4,7 @@ Status: accepted
 
 ## Summary
 
-A repository says its own part in a file named `lint.toml`: the files to pass over, its source roots, the setting of a rule, and where a rule does not hold. This spec gives the file whole. Nothing in it is passed over: what the engine does not know, it refuses.
+A repository says its own part in a file named `plumb.toml`: the files to pass over, its source roots, the setting of a rule, and where a rule does not hold. This spec gives the file whole. Nothing in it is passed over: what the engine does not know, it refuses.
 
 ## Motivation
 
@@ -14,7 +14,7 @@ A misspelled rule in a file that turns rules off leaves the rule on, and one in 
 
 ### The file
 
-A configuration is a file of the working tree named `lint.toml`, in any folder. Its text is TOML 1.0. A repository may have none.
+A configuration is a file of the working tree named `plumb.toml`, in any folder. Its text is TOML 1.0. A repository may have none.
 
 | key | type | what it holds |
 |---|---|---|

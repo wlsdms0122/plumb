@@ -40,7 +40,11 @@ class Repository:
 
     def run(self, *arguments, folder=".", environment=None):
         result = subprocess.run(
-            [TOOL, *arguments], cwd=self.folder / folder, env=os.environ | (environment or {}), capture_output=True, text=True
+            [TOOL, *arguments],
+            cwd=self.folder / folder,
+            env=os.environ | (environment or {}),
+            capture_output=True,
+            text=True
         )
 
         return result.returncode, result.stdout, result.stderr
@@ -62,7 +66,7 @@ WRONG = "    let width: Int;\n    "
 def test(function):
     with tempfile.TemporaryDirectory() as folder:
         repository = Repository(folder)
-        repository.put("lint.toml", CONFIGURATION)
+        repository.put("plumb.toml", CONFIGURATION)
 
         try:
             function(repository)
@@ -111,9 +115,9 @@ def finding_elsewhere(repository):
 def nested_configuration(repository):
     """Both reports are made under the configurations there are now, in whichever folder they stand."""
     repository.put("Sources/App/Page/Page.swift", swift("Page", WRONG))
-    repository.put("Sources/App/lint.toml", '[rules.semicolon]\noff = "for now"\n')
+    repository.put("Sources/App/plumb.toml", '[rules.semicolon]\noff = "for now"\n')
     repository.branch()
-    (repository.folder / "Sources/App/lint.toml").unlink()
+    (repository.folder / "Sources/App/plumb.toml").unlink()
 
     status, output, _ = repository.run("check", "develop")
 
@@ -122,11 +126,11 @@ def nested_configuration(repository):
 
 def new_configuration(repository):
     """What a configuration written on the branch brings to a file nobody touched is not told."""
-    (repository.folder / "lint.toml").unlink()
+    (repository.folder / "plumb.toml").unlink()
     repository.put("Sources/App/Page/Page.swift", swift("Page", CLEAN))
     repository.put("Sources/App/Page/Leaf/Leaf.swift", swift("Leaf", CLEAN))
     repository.branch()
-    repository.put("lint.toml", CONFIGURATION)
+    repository.put("plumb.toml", CONFIGURATION)
 
     status, output, _ = repository.run("check", "develop")
 
@@ -137,9 +141,9 @@ def new_source_root(repository):
     """A source root the branch brings does not keep the rest from being compared."""
     repository.put("Sources/App/Page/Page.swift", swift("Page", WRONG))
     repository.branch()
-    repository.put("lint.toml", 'source_roots = ["Sources/*", "Plugins/*"]\n')
+    repository.put("plumb.toml", 'source_roots = ["Sources/*", "Plugins/*"]\n')
     repository.put("Plugins/Tool/Leaf/Leaf.swift", swift("Leaf", WRONG))
-    repository.put("Sources/App/lint.toml", 'source_roots = ["Macro"]\n')
+    repository.put("Sources/App/plumb.toml", 'source_roots = ["Macro"]\n')
     repository.put("Sources/App/Macro/Mark/Mark.swift", swift("Mark", CLEAN))
 
     status, output, error = repository.run("check", "develop")
@@ -193,10 +197,10 @@ def refusal(repository):
 
         assert status == 2 and not output and error and "Traceback" not in error, f"{arguments}: {status}\n{error}"
 
-    repository.put("lint.toml", "unknown = 1\n")
+    repository.put("plumb.toml", "unknown = 1\n")
     status, _, error = repository.run("check", "develop")
 
-    assert status == 2 and "lint.toml" in error, error
+    assert status == 2 and "plumb.toml" in error, error
 
 
 for function in (
