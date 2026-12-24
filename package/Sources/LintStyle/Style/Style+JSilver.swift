@@ -46,6 +46,11 @@ extension Style {
             MarkSpacing.self,
             MarkMember.self,
             DeinitializerLast.self,
+            FileHeader.self,
+            HeaderTarget.self,
+            HeaderAuthor.self,
+            ToolSignature.self,
+            ImportOrder.self,
             TrailingComma.self,
             CommentLength.self,
             SpecificationCitation.self
