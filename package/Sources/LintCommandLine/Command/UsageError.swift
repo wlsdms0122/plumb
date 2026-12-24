@@ -12,6 +12,10 @@ enum UsageError: Error, Hashable, CustomStringConvertible {
     case unknownOption(String)
     case unknownRule(String)
     case unexpectedArgument(String)
+    /// Nothing follows `--plugin`, or another option does.
+    case programRequired
+    /// No file that can be run is at the path.
+    case programNotFound(String)
     case helpBesideArgument
     
     // MARK: - Property
@@ -22,6 +26,8 @@ enum UsageError: Error, Hashable, CustomStringConvertible {
         case let .unknownOption(option): "there is no option `\(option)`"
         case let .unknownRule(name): "there is no rule `\(name)`"
         case let .unexpectedArgument(argument): "nothing takes the argument `\(argument)`"
+        case .programRequired: "`--plugin` is followed by the path of a program"
+        case let .programNotFound(program): "there is no program at `\(program)`"
         case .helpBesideArgument: "`--help` stands alone, or alone after a command"
         }
     }

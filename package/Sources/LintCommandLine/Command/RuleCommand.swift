@@ -12,7 +12,7 @@ import Lint
 struct RuleCommand: Command {
     // MARK: - Property
     let name = "rule"
-    let synopsis = "[name [path]]"
+    let synopsis = "[name [path]] [--plugin program ...]"
     let summary = "Lists the rules, or shows one, and with a path the setting in force there."
     let options: Set<String> = []
     

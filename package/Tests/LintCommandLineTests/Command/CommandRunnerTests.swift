@@ -463,6 +463,13 @@ struct CommandRunnerTests {
         (["check", "../.."], "nothing of the repository is at `../..`"),
         (["check", "/"], "nothing of the repository is at `/`"),
         (["check", "--", "--json"], "nothing of the repository is at `--json`"),
+        (["check", "--", "--plugin"], "nothing of the repository is at `--plugin`"),
+        (["check", "--plugin"], "`--plugin` is followed by the path of a program"),
+        (["check", "--plugin", "--json"], "`--plugin` is followed by the path of a program"),
+        (["check", "--plugin", "--", "a"], "`--plugin` is followed by the path of a program"),
+        (["fix", "--plugin", "nowhere"], "there is no program at `nowhere`"),
+        (["rule", "--plugin", "Sources"], "there is no program at `Sources`"),
+        (["rule", "--plugin", "Sources/App/a.toy"], "there is no program at `Sources/App/a.toy`"),
         (["rule", "word-bun"], "there is no rule `word-bun`"),
         (["rule", "word-ban", "Suorces"], "nothing of the repository is at `Suorces`"),
         (["rule", "word-ban", ".", "."], "nothing takes the argument `.`")

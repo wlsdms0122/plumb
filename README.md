@@ -23,6 +23,8 @@ plumb fix [path ...]              mends what can be mended and tells the rest
 plumb rule [name [path]]          lists the rules, or shows one, and with a path the setting in force there
 ```
 
+Each takes `--plugin <program>`, any number of times: a program with [rules of its own](#write-a-plugin), which are judged with the others.
+
 The repository is the one around the folder it is run in. A path narrows what is told, never what is read: a circle of modules is seen from the whole repository or not at all.
 
 | Exit status | |
@@ -52,6 +54,9 @@ It is a script that runs `plumb`, both on `PATH`, and it exits as `plumb` does. 
 ```toml
 # The folder of each unit of the program, such as a target. What is in one is arranged by its own concepts.
 source_roots = ["package/Sources/*", "package/Tests/*"]
+
+# The plugins it is judged with, by their names. A command that is not handed one of them judges nothing.
+plugins = ["app-rules"]
 
 # Files to pass over, as if they were not there.
 ignored = ["package/Sources/Generated/**"]
@@ -85,9 +90,9 @@ found_in = ['print("ready")']
 not_found_in = ['logger.info("ready")']
 ```
 
-It holds in its folder and in everything below. For each rule the nearest configuration that sets it is the one in force, and `enabled = true` brings back what the style says. Source roots, ignored files, exceptions and custom rules of all configurations hold together. Every path is written from the folder the file is in, without a `./` before it. In a pattern `*` is any part of one name and `**` any number of names.
+It holds in its folder and in everything below. For each rule the nearest configuration that sets it is the one in force, and `enabled = true` brings back what the style says. Source roots, ignored files, exceptions, custom rules and plugins of all configurations hold together. Every path is written from the folder the file is in, without a `./` before it. In a pattern `*` is any part of one name and `**` any number of names.
 
-A custom rule is one that a line of text tells. The regular expression is one that Swift's `Regex` reads, and matches any part of a line. The rule is held to its examples at every run: each line of `found_in` is matched, and none of `not_found_in` is. It judges the files that `path` matches, but for the configuration that writes it, and from there on it is a rule like any other: `plumb rule` shows it, a setting disables it, and an exception hides what it finds. It has a name of its own, and only its configuration and those below know it. A sentence that a line does not tell takes [a rule in Swift](#add-a-rule).
+A custom rule is one that a line of text tells. The regular expression is one that Swift's `Regex` reads, and matches any part of a line. The rule is held to its examples at every run: each line of `found_in` is matched, and none of `not_found_in` is. It judges the files that `path` matches, but for the configuration that writes it, and from there on it is a rule like any other: `plumb rule` shows it, a setting disables it, and an exception hides what it finds. It has a name of its own, and only its configuration and those below know it. A sentence that a line does not tell takes [a plugin](#write-a-plugin).
 
 What a configuration has wrong is refused, with its place, and nothing is judged. An exception that hides nothing and an ignored pattern that matches nothing are told as unused. The severity of a rule is not for a repository to set.
 
@@ -184,6 +189,109 @@ What a rule looks at is the type its function takes:
 | `MarkdownFile` | a Markdown file, its blocks, such as its paragraphs, those in lists and quotes included, and the files beside it |
 
 The stored properties of a rule are the values a repository can give, under keys in snake case. They are `let` without a default value; what the style gives is in `standard`, which is nil where the sentence means nothing until a repository gives the values. A `Path` among them is written from the folder of the configuration.
+
+## Write a plugin
+
+A sentence of one repository alone that no line of text tells is a rule in a program of that repository, a plugin. `plumb` stays as it is: it is handed the program, asks it which rules it has and what they find, and treats them as its own. It starts no program that it is not handed.
+
+A plugin in Swift is a package, here in the folder `rules` of a repository with a checkout of this one beside it. `rules/Package.swift`:
+
+```swift
+// swift-tools-version: 6.3
+
+import PackageDescription
+
+let package = Package(
+    name: "rules",
+    platforms: [
+        .macOS(.v15)
+    ],
+    dependencies: [
+        .package(path: "../../plumb/package")
+    ],
+    targets: [
+        .executableTarget(
+            name: "AppRules",
+            dependencies: [
+                .product(name: "Lint", package: "package"),
+                .product(name: "LintPlugin", package: "package")
+            ]
+        ),
+        .testTarget(name: "AppRulesTests", dependencies: ["AppRules", .product(name: "Lint", package: "package")])
+    ]
+)
+```
+
+`rules/Sources/AppRules/AppRules.swift`, its name and [its style](#use-another-style):
+
+```swift
+import Lint
+import LintPlugin
+
+@main
+struct AppRules: Plugin {
+    let name: RuleName = "app-rules"
+    let style = Style(languages: [], rules: [ResponsePair.self])
+}
+```
+
+`rules/Sources/AppRules/ResponsePair.swift`, [a rule](#add-a-rule) like any other:
+
+```swift
+import Lint
+
+struct ResponsePair: Rule {
+    static let description = RuleDescription(
+        name: "response-pair",
+        sentence: "Every `.request.json` has the `.response.json` of its name beside it.",
+        reason: "A request with no answer written down is sent by no test.",
+        severity: .error,
+        examples: [
+            Example(["api/login.request.json": "{}"], findings: [Location("api/login.request.json")]),
+            Example(["api/login.request.json": "{}", "api/login.response.json": "{}"])
+        ]
+    )
+
+    static let standard: ResponsePair? = ResponsePair()
+
+    func findings(in folder: Folder) -> [Finding] {
+        folder.files.filter { $0.name.hasSuffix(".request.json") }.compactMap { request in
+            let name = request.name.replacing(".request.json", with: ".response.json")
+            guard !folder.files.contains(folder.path.appending(name)) else { return nil }
+
+            return Finding(Location(request), "there is no `\(name)`; write down what is answered")
+        }
+    }
+}
+```
+
+`rules/Tests/AppRulesTests/AppRulesTests.swift` holds its rules to their examples:
+
+```swift
+@testable import AppRules
+import Lint
+import Testing
+
+@Test("Every rule holds to its examples")
+func holdsExamples() throws {
+    let failures = try ExampleVerifier(style: AppRules().style).failures()
+
+    #expect(failures.isEmpty)
+}
+```
+
+It is built once and handed over from then on:
+
+```
+swift test --package-path rules
+swift build -c release --package-path rules
+
+plumb check --plugin rules/.build/release/AppRules
+```
+
+With `plugins = ["app-rules"]` in a `plumb.toml` the repository says that it is not judged without it. A rule on the syntax of Swift has `SwiftLanguage()` among the languages and `LintSwift` among the dependencies. No rule of a plugin has the name of one that is there already. What it prints goes to the standard error.
+
+A plugin may be written in any language: it is a program that reads one question in JSON and writes one answer. [PLUMB-20](spec/PLUMB-20/SPEC.md#the-exchange) has the three questions.
 
 ## Use another style
 

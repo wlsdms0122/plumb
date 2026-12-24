@@ -7,6 +7,7 @@
 
 import Foundation
 import Lint
+import LintPlugin
 
 /// The command line of a style. An executable target that runs it and prints the result is a tool of its own.
 public struct CommandRunner: Sendable {
@@ -23,6 +24,7 @@ public struct CommandRunner: Sendable {
             usage:
             \(commands.joined())
             A repository says its own part in \(Configuration.fileName), in any of its folders.
+            A plugin is a program with rules of its own, which are judged with the others.
             The exit status is 0 without errors, 1 with, and 2 where not everything was judged or written.
 
             """
@@ -69,7 +71,30 @@ public struct CommandRunner: Sendable {
         
         let arguments = try ArgumentList(rest, options: command.options)
         
-        return try command.run(arguments, linter: Linter(style: style), in: folder)
+        let linter = try Linter(style: style, plugins: plugins(at: arguments.programs, in: folder))
+        
+        return try command.run(arguments, linter: linter, in: folder)
+    }
+    
+    /// The plugins at `programs`, each a path that is absolute or from `folder`.
+    private func plugins(at programs: [String], in folder: URL) throws -> [PluginProgram] {
+        guard !programs.isEmpty else { return [] }
+        
+        let executables = try programs.map { program in
+            let path = program.hasPrefix("/") ? program : "\(folder.path(percentEncoded: false))/\(program)"
+            var isFolder: ObjCBool = false
+            guard
+                FileManager.default.fileExists(atPath: path, isDirectory: &isFolder), !isFolder.boolValue,
+                FileManager.default.isExecutableFile(atPath: path)
+            else { throw UsageError.programNotFound(program) }
+            
+            return URL(filePath: path)
+        }
+        let root = (try? WorkingTree.locate(folder).root) ?? folder
+        
+        return try zip(programs, executables).map { program, executable in
+            try PluginProgram(at: executable, called: program, in: root)
+        }
     }
     
     /// A line for each thing that is refused.

@@ -13,7 +13,7 @@ import Lint
 struct FixCommand: Command {
     // MARK: - Property
     let name = "fix"
-    let synopsis = "[path ...]"
+    let synopsis = "[path ...] [--plugin program ...]"
     let summary = "Mends what can be mended and tells the rest. Paths narrow both."
     let options: Set<String> = []
     

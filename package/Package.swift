@@ -42,7 +42,7 @@ let package = Package(
             ]
         ),
         .target(name: "LintPlugin", dependencies: ["Lint", "LintProcess"]),
-        .target(name: "LintCommandLine", dependencies: ["Lint"]),
+        .target(name: "LintCommandLine", dependencies: ["Lint", "LintPlugin"]),
         .executableTarget(name: "plumb", dependencies: ["LintCommandLine", "LintStyle"]),
         .target(name: "LintTestSupport", dependencies: ["Lint"], path: "Tests/LintTestSupport"),
         .executableTarget(
@@ -59,6 +59,9 @@ let package = Package(
         .testTarget(name: "LintMarkdownTests", dependencies: ["Lint", "LintMarkdown"]),
         .testTarget(name: "LintStyleTests", dependencies: ["Lint", "LintSwift", "LintStyle", "LintTestSupport"]),
         .testTarget(name: "LintPluginTests", dependencies: ["Lint", "LintPlugin", "LintTestSupport", "ToyPlugin"]),
-        .testTarget(name: "LintCommandLineTests", dependencies: ["Lint", "LintCommandLine", "LintTestSupport"])
+        .testTarget(
+            name: "LintCommandLineTests",
+            dependencies: ["Lint", "LintCommandLine", "LintTestSupport", "ToyPlugin"]
+        )
     ]
 )

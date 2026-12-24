@@ -12,7 +12,7 @@ import Lint
 struct CheckCommand: Command {
     // MARK: - Property
     let name = "check"
-    let synopsis = "[path ...] [--json]"
+    let synopsis = "[path ...] [--json] [--plugin program ...]"
     let summary = "Tells what is found in the repository. Paths narrow what is told, never what is read."
     let options: Set<String> = ["--json"]
     

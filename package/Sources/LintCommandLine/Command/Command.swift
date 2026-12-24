@@ -16,7 +16,7 @@ protocol Command: Sendable {
     var synopsis: String { get }
     /// What it does, in a line or a few.
     var summary: String { get }
-    /// The options it has.
+    /// The options it has beside those of every command.
     var options: Set<String> { get }
     
     /// Runs it by the rules of `linter` from `folder`, the one the shell is in.
