@@ -25,9 +25,6 @@ public struct SettingDocument: Hashable, Sendable {
         var table: [String: Value] = [:]
         for name in form.keys {
             guard let value = entries[name] else { throw .keyNotFound(entries.path(of: name)) }
-            if let moment = value.moment {
-                throw .invalidValue(key: entries.path(of: name), reason: "no value of a rule is a \(moment)")
-            }
             
             table[name] = value
         }

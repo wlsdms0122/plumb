@@ -307,7 +307,7 @@ struct ConfigurationTests {
         ),
         (
             "{ named_parts = [], max_url_sizes = {}, side = 2020-01-01, is_strict = true }",
-            "`rules.shaped.side`: no value of a rule is a date"
+            "`rules.shaped.side`: it is a string and not date"
         ),
         (
             "{ named_parts = [{ full_name = \"a\", width = 1.0, wide = 1 }], max_url_sizes = {}, side = \"left\", "
@@ -316,7 +316,7 @@ struct ConfigurationTests {
         ),
         (
             "{ named_parts = [], max_url_sizes = { a = 10:00:00 }, side = \"left\", is_strict = true }",
-            "`rules.shaped.max_url_sizes`: no value of a rule is a time"
+            "`rules.shaped.max_url_sizes.a`: it is an integer and not time"
         )
     ])
     func takesNoTypeForAnother(values: String, expected: String) {

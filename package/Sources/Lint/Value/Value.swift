@@ -56,16 +56,6 @@ enum Value: Hashable, Sendable {
         }
     }
     
-    /// The first date or time in it, at any depth, by what TOML calls it.
-    var moment: String? {
-        switch self {
-        case .string, .integer, .float, .boolean: nil
-        case let .array(elements): elements.lazy.compactMap(\.moment).first
-        case let .table(entries): entries.sorted { $0.key < $1.key }.lazy.compactMap(\.value.moment).first
-        case let .moment(type): type
-        }
-    }
-    
     // MARK: - Initializer
     // MARK: - Public
     // MARK: - Private

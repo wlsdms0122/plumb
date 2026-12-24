@@ -136,7 +136,7 @@ struct ConfigurationTreeTests {
     
     @Test("Values and source roots are looked at together, once every configuration reads otherwise", arguments: [
         ("", [
-            "a/plumb.toml: `rules.word-ban.word`: it is a string and not integer",
+            "a/plumb.toml: `rules.word-ban.word`: it is a string and not date",
             "b/plumb.toml: no folder is the source root `c`"
         ]),
         ("ruels = {}", ["d/plumb.toml: there is no key `ruels`"])
@@ -144,7 +144,7 @@ struct ConfigurationTreeTests {
     func looksLastAtValues(text: String, expected: [String]) {
         // Given
         let tree = tree([
-            "a/plumb.toml": "source_roots = [\"c\"]\nrules.word-ban = { word = 1 }",
+            "a/plumb.toml": "source_roots = [\"c\"]\nrules.word-ban = { word = 2026-12-25 }",
             "b/plumb.toml": "source_roots = [\"c\"]",
             "d/plumb.toml": text
         ])
