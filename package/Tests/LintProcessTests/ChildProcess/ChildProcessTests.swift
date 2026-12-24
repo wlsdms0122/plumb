@@ -121,6 +121,37 @@ struct ChildProcessTests {
         #expect(result.ending == .signal(SIGTERM))
     }
     
+    @Test("The path of a program is what the system makes of it, a `..` behind a link included", arguments: [
+        "link/../shell", "inner//../shell", "inner/.././shell"
+    ])
+    func findsProgram(path: String) throws {
+        // Given
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let outer = folder.appending(path: "outer")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(
+            at: outer.appending(path: "inner"),
+            withIntermediateDirectories: true
+        )
+        for (link, target) in [("link", "outer/inner"), ("inner", "outer/inner"), ("outer/shell", "/bin/sh")] {
+            try FileManager.default.createSymbolicLink(
+                atPath: folder.appending(path: link).path(percentEncoded: false),
+                withDestinationPath: target
+            )
+        }
+        let sut = ChildProcess(
+            URL(filePath: "\(folder.path(percentEncoded: false))/\(path)"),
+            arguments: ["-c", "exit 3"],
+            environment: [:]
+        )
+        
+        // When
+        let result = try sut.run()
+        
+        // Then
+        #expect(result.ending == .status(3))
+    }
+    
     @Test("A program that is not there is an error")
     func throwsWithoutProgram() {
         // Given
