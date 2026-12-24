@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import LintProcess
 
 /// Runs git in a folder.
 struct Git {
@@ -24,27 +25,17 @@ struct Git {
     // MARK: - Public
     /// What git writes to its output, and what it warns of beside.
     func run(_ arguments: [String]) throws -> (output: Data, warnings: Data) {
-        let process = Process()
-        let output = Pipe()
-        let errors = Pipe()
-        process.executableURL = URL(filePath: "/usr/bin/env")
-        process.arguments = ["git", "-C", folder.path(percentEncoded: false)] + arguments
-        process.environment = environment
-        process.standardOutput = output
-        process.standardError = errors
-        process.standardInput = FileHandle.nullDevice
-        try process.run()
-        
-        let bytes = try output.fileHandleForReading.readToEnd() ?? Data()
-        let message = try errors.fileHandleForReading.readToEnd() ?? Data()
-        process.waitUntilExit()
-        
-        guard process.terminationStatus == 0 else {
-            let text = String(decoding: message, as: UTF8.self)
-            throw RepositoryError.gitFailed(text.onOneLine)
+        let process = ChildProcess(
+            URL(filePath: "/usr/bin/env"),
+            arguments: ["git", "-C", folder.path(percentEncoded: false)] + arguments,
+            environment: environment
+        )
+        let result = try process.run()
+        guard result.status == 0 else {
+            throw RepositoryError.gitFailed(String(decoding: result.error, as: UTF8.self).onOneLine)
         }
         
-        return (bytes, message)
+        return (result.output, result.error)
     }
     
     /// What git writes to its output where that is one line.

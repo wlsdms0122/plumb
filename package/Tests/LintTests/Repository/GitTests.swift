@@ -30,6 +30,23 @@ struct GitTests {
         #expect(isInside == "true")
     }
     
+    @Test("What git warns of is read however long it is")
+    func readsLongWarning() throws {
+        // Given
+        let repository = try TemporaryRepository()
+        // Where nobody reads what it writes it gives up, so that the test fails and does not wait without end.
+        let alarm = "sigaction(SIGALRM, POSIX::SigAction->new(sub { _exit(1) })); alarm 5"
+        let script = "!perl -MPOSIX -e '\(alarm); print STDERR q(a) x 200000; print q(b) x 200000'"
+        let sut = Git(folder: repository.folder)
+        
+        // When
+        let (output, warnings) = try sut.run(["-c", "alias.warn=\(script)", "warn"])
+        
+        // Then
+        #expect(output.count == 200_000)
+        #expect(warnings.count == 200_000)
+    }
+    
     // MARK: - Public
     // MARK: - Private
 }

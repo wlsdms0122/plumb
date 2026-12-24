@@ -20,7 +20,8 @@ let package = Package(
         .package(url: "https://github.com/LebJe/TOMLKit.git", from: "0.6.0")
     ],
     targets: [
-        .target(name: "Lint", dependencies: [.product(name: "TOMLKit", package: "TOMLKit")]),
+        .target(name: "LintProcess"),
+        .target(name: "Lint", dependencies: ["LintProcess", .product(name: "TOMLKit", package: "TOMLKit")]),
         .target(
             name: "LintSwift",
             dependencies: [
@@ -42,6 +43,7 @@ let package = Package(
         .target(name: "LintCommandLine", dependencies: ["Lint"]),
         .executableTarget(name: "plumb", dependencies: ["LintCommandLine", "LintStyle"]),
         .target(name: "LintTestSupport", dependencies: ["Lint"], path: "Tests/LintTestSupport"),
+        .testTarget(name: "LintProcessTests", dependencies: ["LintProcess"]),
         .testTarget(name: "LintTests", dependencies: ["Lint", "LintTestSupport"]),
         .testTarget(
             name: "LintSwiftTests",
