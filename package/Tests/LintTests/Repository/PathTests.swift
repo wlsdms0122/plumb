@@ -5,8 +5,8 @@
 //  Created by JSilver on 12/24/26.
 //
 
-import Lint
 import Testing
+import Lint
 
 @Suite("Path")
 struct PathTests {

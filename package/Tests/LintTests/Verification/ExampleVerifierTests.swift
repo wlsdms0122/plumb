@@ -5,9 +5,9 @@
 //  Created by JSilver on 12/24/26.
 //
 
+import Testing
 import Lint
 import LintTestSupport
-import Testing
 
 @Suite("ExampleVerifier")
 struct ExampleVerifierTests {
@@ -117,6 +117,7 @@ struct ExampleVerifierTests {
             guard let text = subject.text, text.count < 4 else { return [] }
             
             let edit = TextEdit(path: subject.path, range: 0 ..< 0, replacement: "a")
+            
             return [Finding(Location(subject.path), "", fix: Fix([edit]))]
         }
     }
@@ -139,6 +140,7 @@ struct ExampleVerifierTests {
             guard subject.text?.isEmpty == false else { return [] }
             
             let edit = TextEdit(path: subject.path, range: 0 ..< 0, replacement: "a")
+            
             return [Finding(Location(subject.path), "", fix: Fix([edit]))]
         }
     }

@@ -11,9 +11,4 @@ public enum Severity: String, Hashable, Sendable {
     case error
     /// A person has to judge. No finding of such a rule has a fix.
     case warning
-    
-    // MARK: - Property
-    // MARK: - Initializer
-    // MARK: - Public
-    // MARK: - Private
 }

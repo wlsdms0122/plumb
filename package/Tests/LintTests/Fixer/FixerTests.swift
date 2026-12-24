@@ -5,9 +5,9 @@
 //  Created by JSilver on 12/24/26.
 //
 
+import Testing
 import Lint
 import LintTestSupport
-import Testing
 
 @Suite("Fixer")
 struct FixerTests {
@@ -19,6 +19,7 @@ struct FixerTests {
             guard file.text?.contains(text) == false else { return [] }
             
             let edit = TextEdit(path: file.path, range: 0 ..< 0, replacement: text)
+            
             return [Finding(Location(file.path), "", fix: Fix([edit]))]
         }
     }
@@ -68,6 +69,7 @@ struct FixerTests {
             guard let text = file.text, !text.hasPrefix("[") else { return [] }
             
             let end = text.utf8.count
+            
             return [Finding(Location(file.path), "", fix: Fix([
                 TextEdit(path: file.path, range: end ..< end, replacement: "]"),
                 TextEdit(path: file.path, range: 0 ..< 0, replacement: "[")
@@ -90,6 +92,7 @@ struct FixerTests {
             guard file.text?.contains("bad") == false else { return [] }
             
             let edit = TextEdit(path: file.path, range: 0 ..< 0, replacement: "bad")
+            
             return [Finding(Location(file.path), "", fix: Fix([edit]))]
         }
     }
@@ -111,6 +114,7 @@ struct FixerTests {
             guard file.path == "a.txt", let text = file.text, text.count < count else { return [] }
             
             let edit = TextEdit(path: file.path, range: 0 ..< 0, replacement: "a")
+            
             return [Finding(Location(file.path), "", fix: Fix([edit]))]
         }
     }

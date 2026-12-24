@@ -5,10 +5,10 @@
 //  Created by JSilver on 12/24/26.
 //
 
-@testable import Lint
 import Foundation
-import LintTestSupport
 import Testing
+@testable import Lint
+import LintTestSupport
 
 @Suite("Git")
 struct GitTests {

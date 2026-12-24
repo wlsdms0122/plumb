@@ -5,8 +5,8 @@
 //  Created by JSilver on 12/24/26.
 //
 
-@testable import Lint
 import Testing
+@testable import Lint
 
 @Suite("Pattern")
 struct PatternTests {
