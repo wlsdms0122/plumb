@@ -249,18 +249,26 @@ struct PluginCommandTests {
         #expect(result.status == .incomplete)
     }
     
-    @Test("A path to a plugin is from the folder the command is run in, and the plugin is run at the root")
-    func findsProgram() throws {
+    @Test("A path to a plugin is from the folder the command is run in, and the plugin is run at the root", arguments: [
+        "plugin", "./plugin", "../a/plugin", "..//a/./plugin", "../c/plugin", "link/../plugin"
+    ])
+    func findsProgram(path: String) throws {
         // Given
-        let repository = try repository(["a/b.txt": ""])
+        let repository = try repository(["a/b.txt": "", "c/d/e.txt": ""])
         let plugin = try ScriptedPlugin(running: "/bin/pwd -P >&2; exit 1")
-        try FileManager.default.copyItem(at: plugin.location, to: repository.folder.appending(path: "a/plugin"))
+        // To the system `link/..` is `c`, and `a` has a plugin of its own only where the path does not go by the link.
+        let folder = path.hasPrefix("link") || path.hasPrefix("../c") ? "c" : "a"
+        try repository.link("\(folder)/plugin", to: plugin.location.path(percentEncoded: false))
+        try repository.link("a/link", to: "../c/d")
         
         // When
-        let result = sut.run(["check", "--plugin", "../a/plugin"], in: repository.folder.appending(path: "a"))
+        let result = sut.run(
+            ["check", "--plugin", path],
+            in: repository.folder.appending(path: "a", directoryHint: .isDirectory)
+        )
         
         // Then
-        #expect(result.error.hasPrefix("tool: the plugin `../a/plugin` does not answer: /"))
+        #expect(result.error.hasPrefix("tool: the plugin `\(path)` does not answer: /"))
         #expect(result.error.hasSuffix("/\(repository.folder.lastPathComponent)\n"))
     }
     
