@@ -13,7 +13,7 @@ struct PublicSurface: Rule {
     static let description = RuleDescription(
         name: "public-surface",
         sentence: """
-            Where a source root has a folder `surface`, a type outside it is public only as an error or as what \
+            Where a source root has its `surface_folder`, a type outside it is public only as an error or as what \
             another public type is made of.
             """,
         reason: """
@@ -57,10 +57,10 @@ struct PublicSurface: Rule {
         ]
     )
     
-    static let standard: PublicSurface? = PublicSurface(surface: "Feature")
+    static let standard: PublicSurface? = PublicSurface(surfaceFolder: "Feature")
     
     /// The folder at the top of a source root for what the outside meets.
-    let surface: String
+    let surfaceFolder: String
     
     // MARK: - Initializer
     // MARK: - Public
@@ -74,8 +74,8 @@ struct PublicSurface: Rule {
             Finding(
                 Location(type.path, line: type.line),
                 """
-                `\(type.name)` is public and nothing in `\(surface)` gives it out; make it internal, and offer what \
-                others need of it from `\(surface)`
+                `\(type.name)` is public and nothing in `\(surfaceFolder)` gives it out; make it internal, and offer \
+                what others need of it from `\(surfaceFolder)`
                 """
             )
         }
@@ -83,7 +83,7 @@ struct PublicSurface: Rule {
     
     // MARK: - Private
     private func isOnSurface(_ type: PublicType, of interface: SwiftInterface) -> Bool {
-        interface.root.child(toward: type.path)?.name == surface
+        interface.root.child(toward: type.path)?.name == surfaceFolder
     }
     
     /// The names of `types` and of all that they are made of.

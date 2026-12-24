@@ -12,7 +12,7 @@ struct ErrorInModel: Rule {
     // MARK: - Property
     static let description = RuleDescription(
         name: "error-in-model",
-        sentence: "An error is at the root of its module, not in `model`.",
+        sentence: "An error is at the root of its module, not in its `model_folder`.",
         reason: """
             What a module throws is part of what it promises, as its functions are. A reader finds it beside the type \
             that throws it and not among the values that type works with.
@@ -53,10 +53,10 @@ struct ErrorInModel: Rule {
         ]
     )
     
-    static let standard: ErrorInModel? = ErrorInModel(model: "Model")
+    static let standard: ErrorInModel? = ErrorInModel(modelFolder: "Model")
     
     /// The folder in a module for the models it is made with.
-    let model: String
+    let modelFolder: String
     
     // MARK: - Initializer
     // MARK: - Public
@@ -64,7 +64,7 @@ struct ErrorInModel: Rule {
         let folder = swiftFolder.folder
         guard
             folder.root != nil,
-            folder.path.name == model,
+            folder.path.name == modelFolder,
             let module = folder.parent, module.root == folder.root, !module.sources.isEmpty
         else { return [] }
         

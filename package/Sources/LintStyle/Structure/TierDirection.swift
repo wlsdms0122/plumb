@@ -11,7 +11,7 @@ struct TierDirection: Rule {
     // MARK: - Property
     static let description = RuleDescription(
         name: "tier-direction",
-        sentence: "Of folders side by side that are named in `tiers`, none reaches one that is named after it.",
+        sentence: "Of folders side by side that are named in `tier_folders`, none reaches one that is named after it.",
         reason: """
             A tier is made of those below it. One that reaches up cannot be understood, or used, without what is \
             built on it.
@@ -19,7 +19,7 @@ struct TierDirection: Rule {
         limitation: """
             In Swift a tier reaches another by naming a type it declares at the top of a file. A function called, a \
             member used or a type inferred is not seen, nor is a name that two files declare. A folder that is not in \
-            `tiers` is passed by, and so is what reaches a tier through it.
+            `tier_folders` is passed by, and so is what reaches a tier through it.
             """,
         severity: .error,
         examples: [
@@ -32,7 +32,7 @@ struct TierDirection: Rule {
                     source_roots = ["Sources/*"]
 
                     [rules.tier-direction]
-                    tiers = ["Core", "Service"]
+                    tier_folders = ["Core", "Service"]
                     """,
                 findings: [Location("Sources/App/Core/Text/Text.swift", line: 2)]
             ),
@@ -47,7 +47,7 @@ struct TierDirection: Rule {
                     source_roots = ["Sources/*"]
 
                     [rules.tier-direction]
-                    tiers = ["Core", "Service"]
+                    tier_folders = ["Core", "Service"]
                     """
             )
         ]
@@ -57,7 +57,7 @@ struct TierDirection: Rule {
     static let standard: TierDirection? = nil
     
     /// The names of the folders, the lowest first.
-    let tiers: [String]
+    let tierFolders: [String]
     
     // MARK: - Initializer
     // MARK: - Public
@@ -67,8 +67,8 @@ struct TierDirection: Rule {
             let source = dependency.source.name
             let target = dependency.target.name
             guard
-                let lower = tiers.firstIndex(of: source),
-                let upper = tiers.firstIndex(of: target),
+                let lower = tierFolders.firstIndex(of: source),
+                let upper = tierFolders.firstIndex(of: target),
                 lower < upper
             else { return [] }
             

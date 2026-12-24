@@ -21,8 +21,8 @@ struct FolderKind: Rule {
     static let description = RuleDescription(
         name: "folder-kind",
         sentence: """
-            A folder is a group, which holds folders alone, or a module, which holds no folder but `model`, and that \
-            one none but `model_extension`.
+            A folder is a group, which holds folders alone, or a module, which holds no folder but `model_folder`, \
+            and that one none but `model_extension_folder`.
             """,
         reason: """
             A path should say which concept owns the code. In a folder that is both, the modules beside its sources \
@@ -31,7 +31,7 @@ struct FolderKind: Rule {
         limitation: """
             Only sources count: a group with a resource in it, and a folder of resources in a module, are not found. A \
             source root is a group whatever is in it, so a source right in one is not found here. In a source root \
-            under `tests` a `model` may be in a group, since it stands where the one it tests does.
+            under `tests_folder` a `model_folder` may be in a group, since it stands where the one it tests does.
             """,
         severity: .error,
         examples: [
@@ -83,14 +83,18 @@ struct FolderKind: Rule {
         ]
     )
     
-    static let standard: FolderKind? = FolderKind(model: "Model", modelExtension: "Extension", tests: "Tests")
+    static let standard: FolderKind? = FolderKind(
+        modelFolder: "Model",
+        modelExtensionFolder: "Extension",
+        testsFolder: "Tests"
+    )
     
     /// The folder in a module for the models it is made with.
-    let model: String
+    let modelFolder: String
     /// The folder in that one for the extensions of the models.
-    let modelExtension: String
+    let modelExtensionFolder: String
     /// The folder that the source roots of tests are in.
-    let tests: String
+    let testsFolder: String
     
     // MARK: - Initializer
     // MARK: - Public
@@ -103,12 +107,12 @@ struct FolderKind: Rule {
             return []
         
         case .module:
-            return findings(in: folder, but: model) { inner in
+            return findings(in: folder, but: modelFolder) { inner in
                 "`\(name)` holds sources, so it is a module and `\(inner)` cannot be in it; put them side by side"
             }
         
         case .model:
-            return findings(in: folder, but: modelExtension) { inner in
+            return findings(in: folder, but: modelExtensionFolder) { inner in
                 """
                 `\(name)` is for the models of the module around it, so `\(inner)` cannot be in it; put its files \
                 right in `\(name)`, or make it a module of its own
@@ -131,16 +135,16 @@ struct FolderKind: Rule {
         guard folder.path != folder.root, let parent = folder.parent else { return .group }
         
         switch kind(of: parent) {
-        case .module where folder.path.name == model: return .model
-        case .group where folder.path.name == model && isAmongTests(parent): return .model
-        case .model where folder.path.name == modelExtension: return .modelExtension
+        case .module where folder.path.name == modelFolder: return .model
+        case .group where folder.path.name == modelFolder && isAmongTests(parent): return .model
+        case .model where folder.path.name == modelExtensionFolder: return .modelExtension
         default: return folder.sources.isEmpty ? .group : .module
         }
     }
     
     /// Whether `group` is a folder of tests that stands for a module, and is not the source root of all.
     private func isAmongTests(_ group: Folder) -> Bool {
-        group.path != group.root && group.root?.names.contains(Substring(tests)) == true
+        group.path != group.root && group.root?.names.contains(Substring(testsFolder)) == true
     }
     
     /// One for each folder of sources in `folder` whose name is not `part`.

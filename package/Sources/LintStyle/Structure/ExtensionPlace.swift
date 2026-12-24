@@ -12,8 +12,8 @@ struct ExtensionPlace: Rule {
     static let description = RuleDescription(
         name: "extension-place",
         sentence: """
-            In a module, the extension of a type at its root is at the root, and that of a type in `model` is in the \
-            `model_extension` there.
+            In a module, the extension of a type at its root is at the root, and that of a type in `model_folder` is \
+            in the `model_extension_folder` there.
             """,
         reason: """
             An extension is of its type, so it is found where the type is: what the module is at its root, and what \
@@ -21,7 +21,7 @@ struct ExtensionPlace: Rule {
             """,
         limitation: """
             It goes by the names of files, `Type.swift` and `Type+Feature.swift`, and looks only where the module has \
-            a `model`. The extension of a type of another module is not found.
+            a `model_folder`. The extension of a type of another module is not found.
             """,
         severity: .error,
         examples: [
@@ -55,12 +55,12 @@ struct ExtensionPlace: Rule {
         ]
     )
     
-    static let standard: ExtensionPlace? = ExtensionPlace(model: "Model", modelExtension: "Extension")
+    static let standard: ExtensionPlace? = ExtensionPlace(modelFolder: "Model", modelExtensionFolder: "Extension")
     
     /// The folder in a module for the models it is made with.
-    let model: String
+    let modelFolder: String
     /// The folder in that one for the extensions of the models.
-    let modelExtension: String
+    let modelExtensionFolder: String
     
     // MARK: - Initializer
     // MARK: - Public
@@ -68,7 +68,7 @@ struct ExtensionPlace: Rule {
     func findings(in folder: Folder) -> [Finding] {
         guard folder.root != nil, let parent = folder.parent, parent.root == folder.root else { return [] }
         
-        if folder.path.name == model, !parent.sources.isEmpty {
+        if folder.path.name == modelFolder, !parent.sources.isEmpty {
             let cores = types(in: parent)
             let models = types(in: folder)
             
@@ -77,7 +77,7 @@ struct ExtensionPlace: Rule {
                 + extensions(in: folder, of: cores.subtracting(models)).map { finding($0, ofCoreIn: parent) }
         }
         
-        if folder.path.name == modelExtension, parent.path.name == model, let module = parent.parent {
+        if folder.path.name == modelExtensionFolder, parent.path.name == modelFolder, let module = parent.parent {
             return extensions(in: folder, of: types(in: module).subtracting(types(in: parent)))
                 .map { finding($0, ofCoreIn: module) }
         }
@@ -104,8 +104,8 @@ struct ExtensionPlace: Rule {
         Finding(
             Location(source),
             """
-            `\(SourceName(source).outerType)` is in `\(model)`; put its extension in \
-            `\(folder.path)/\(modelExtension)`
+            `\(SourceName(source).outerType)` is in `\(modelFolder)`; put its extension in \
+            `\(folder.path)/\(modelExtensionFolder)`
             """
         )
     }

@@ -132,6 +132,26 @@ struct StyleTests {
         ])
     }
     
+    @Test("A value that is the name of a folder says so in its key", arguments: [
+        ("error-in-model", ["model_folder"]),
+        ("extension-place", ["model_extension_folder", "model_folder"]),
+        ("folder-kind", ["model_extension_folder", "model_folder", "tests_folder"]),
+        ("outside-extension", ["model_extension_folder", "model_folder", "tests_folder"]),
+        ("part-in-group", ["model_extension_folder", "model_folder", "tests_folder"]),
+        ("public-surface", ["surface_folder"]),
+        ("tier-direction", ["tier_folders"])
+    ] as [(RuleName, [String])])
+    func namesFolderValues(name: RuleName, expected: [String]) throws {
+        // Given
+        let sut = try #require(Style.jsilver.rules.first { $0.description.name == name })
+        
+        // When
+        let form = try SettingForm(of: sut)
+        
+        // Then
+        #expect(form.keys == expected)
+    }
+    
     @Test("A source that is ignored is not read, broken or not")
     func ignoresBroken() throws {
         // Given
