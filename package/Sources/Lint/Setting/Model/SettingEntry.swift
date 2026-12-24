@@ -6,14 +6,20 @@
 //
 
 /// The setting of one rule in one configuration.
-struct SettingEntry: Hashable, Sendable {
+public struct SettingEntry: Hashable, Sendable {
     // MARK: - Property
-    let rule: RuleName
+    public let rule: RuleName
     /// The folder of the configuration.
-    let folder: Path
-    let setting: Setting
+    public let folder: Path
+    public let setting: Setting
     
     // MARK: - Initializer
+    public init(rule: RuleName, folder: Path, setting: Setting) {
+        self.rule = rule
+        self.folder = folder
+        self.setting = setting
+    }
+    
     // MARK: - Public
     // MARK: - Private
 }

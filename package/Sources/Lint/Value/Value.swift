@@ -58,6 +58,23 @@ enum Value: Hashable, Sendable {
     
     // MARK: - Initializer
     // MARK: - Public
+    /// The way from `key`, which it stands under, to a date or a time in it, or none where it has none.
+    func momentKey(under key: String) -> String? {
+        switch self {
+        case .moment:
+            key
+        
+        case let .array(elements):
+            elements.enumerated().lazy.compactMap { $0.element.momentKey(under: "\(key)[\($0.offset)]") }.first
+        
+        case let .table(entries):
+            entries.sorted { $0.key < $1.key }.lazy.compactMap { $0.value.momentKey(under: "\(key).\($0.key)") }.first
+        
+        case .string, .integer, .float, .boolean:
+            nil
+        }
+    }
+    
     // MARK: - Private
     private func entry(_ key: String, _ value: Value) -> String {
         let isBare = !key.isEmpty && key.utf8.allSatisfy { letter in

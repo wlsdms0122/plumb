@@ -17,10 +17,34 @@ public struct SettingForm: Sendable {
     
     // MARK: - Initializer
     /// That of a rule without values.
-    init() {
+    public init() {
         keys = []
         standard = [:]
         hasStandard = true
+    }
+    
+    /// That of the rule `name`, with what the standard gives each of its values, as TOML writes it. A rule with values
+    /// and no standard has nothing there.
+    public init(values: [(key: String, standard: String?)], of name: RuleName) throws(StyleError) {
+        var keys: Set<String> = []
+        var standard: [String: String] = [:]
+        for (key, text) in values {
+            guard ValueKey.isValid(key) else { throw .invalidKey(rule: name, key: key) }
+            guard !Setting.reservedKeys.contains(key) else { throw .reservedKey(rule: name, key: key) }
+            guard keys.insert(key).inserted else { throw .duplicateKey(rule: name, key: key) }
+            
+            guard let text else { continue }
+            guard let value = Self.value(text, under: key) else { throw .invalidStandard(rule: name, key: key) }
+            
+            standard[key] = value.text
+        }
+        if !standard.isEmpty, let key = keys.subtracting(standard.keys).min() {
+            throw .invalidStandard(rule: name, key: key)
+        }
+        
+        self.keys = keys.sorted()
+        self.standard = standard
+        self.hasStandard = keys.isEmpty || !standard.isEmpty
     }
     
     public init(of rule: any Rule.Type) throws(StyleError) {
@@ -51,6 +75,18 @@ public struct SettingForm: Sendable {
     
     // MARK: - Public
     // MARK: - Private
+    /// The value of a rule that `text` is where it stands after `key` and a `=`.
+    private static func value(_ text: String, under key: String) -> Value? {
+        guard
+            case let .table(entries) = try? ValueParser().parse("\(key) = \(text)"),
+            entries.count == 1,
+            let value = entries[key],
+            value.momentKey(under: key) == nil
+        else { return nil }
+        
+        return value
+    }
+    
     /// The names of the properties of `rule` by the path of the table each is in, and what the standard has in them.
     ///
     /// A rule without a standard has none to look at, so its names are those it asks for when it is made from the

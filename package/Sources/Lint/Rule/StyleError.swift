@@ -18,6 +18,10 @@ public enum StyleError: Error, Hashable, Sendable, CustomStringConvertible {
     case duplicateKey(rule: RuleName, key: String)
     /// The key says something else in a setting.
     case reservedKey(rule: RuleName, key: String)
+    /// No property makes the key.
+    case invalidKey(rule: RuleName, key: String)
+    /// The standard has nothing under the key, or what no value is, and it has something under another.
+    case invalidStandard(rule: RuleName, key: String)
     
     // MARK: - Property
     public var description: String {
@@ -39,6 +43,12 @@ public enum StyleError: Error, Hashable, Sendable, CustomStringConvertible {
         
         case let .reservedKey(rule, key):
             "a value of `\(rule)` has the key `\(key)`, which is not a value's"
+        
+        case let .invalidKey(rule, key):
+            "a value of `\(rule)` has the key `\(key)`, which is not spelled as one is"
+        
+        case let .invalidStandard(rule, key):
+            "the standard of `\(rule)` has no value under `\(key)`"
         }
     }
     

@@ -55,12 +55,20 @@ public struct Path: Hashable, Comparable, Codable, Sendable, CustomStringConvert
         self.init(joined: text.split(separator: "/").filter { $0 != "." }.joined(separator: "/"))
     }
     
+    /// The path that is written `text`, or none where no path is.
+    public init?(spelled text: String) {
+        let path = Path(text)
+        guard path.text == text, !path.names.contains("..") else { return nil }
+        
+        self = path
+    }
+    
     public init(from decoder: any Decoder) throws {
         let text = try decoder.singleValueContainer().decode(String.self)
-        guard Path(text).text == text, !text.split(separator: "/").contains("..") else {
+        guard Path(spelled: text) != nil else {
             throw DecodingError.dataCorrupted(DecodingError.Context(
                 codingPath: decoder.codingPath,
-                debugDescription: "`\(text)` is no path under the folder of the configuration"
+                debugDescription: "`\(text)` is no path under the folder it is written from"
             ))
         }
         

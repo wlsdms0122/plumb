@@ -37,7 +37,7 @@ public struct Report: Sendable {
         self.diagnostics = diagnostics.sorted()
         self.unused = unused
         self.unread = Set(unread).sorted()
-        self.unrooted = unrooted.sorted()
+        self.unrooted = Set(unrooted).sorted()
         self.ignored = ignored
         self.judgements = judgements.sorted { $0.rule < $1.rule }
     }

@@ -261,6 +261,30 @@ struct WorkingTreeTests {
         #expect(error?.description.contains("not a git repository") == true)
     }
     
+    @Test("A tree that somebody else read has their texts and what they could not read, and opens a file of neither")
+    func takesTexts() throws {
+        // Given
+        let repository = try TemporaryRepository()
+        try repository.write("later", to: "a.txt")
+        try repository.write(Data([0xFF]), to: "b.png")
+        let failures = ["c.txt", "d"].map { ReadFailure(place: .path($0), reason: "shut") }
+        
+        // When
+        let sut = WorkingTree(
+            texts: ["a.txt": "first", "b.png": nil, "c.txt": nil],
+            in: repository.folder,
+            failures: failures
+        )
+        let read = sut.files(at: sut.paths)
+        
+        // Then
+        #expect(sut.paths == ["a.txt", "b.png", "c.txt"])
+        #expect(read.subjects.map(\.text) == ["first", nil])
+        #expect(read.subjects.last?.bytes == Data([0xFF]))
+        #expect(read.failures == [failures[0]])
+        #expect(sut.failures == [failures[1]])
+    }
+    
     @Test("The folders are those that hold a file at some depth, and the root")
     func findsFolders() {
         // Given

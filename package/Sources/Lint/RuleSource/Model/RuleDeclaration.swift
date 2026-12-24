@@ -20,22 +20,22 @@ public struct RuleDeclaration: Sendable {
     public let folder: Path
     
     // MARK: - Initializer
-    /// A rule without values.
-    init(
+    public init(
         name: RuleName,
         sentence: String,
         reason: String,
         limitation: String?,
         severity: Severity,
+        form: SettingForm = SettingForm(),
         examples: [ExampleDeclaration],
-        folder: Path
+        folder: Path = .root
     ) {
         self.name = name
         self.sentence = sentence
         self.reason = reason
         self.limitation = limitation
         self.severity = severity
-        self.form = SettingForm()
+        self.form = form
         self.examples = examples
         self.folder = folder
     }

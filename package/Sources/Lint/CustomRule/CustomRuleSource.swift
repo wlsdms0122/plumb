@@ -23,12 +23,12 @@ struct CustomRuleSource: RuleSource {
         []
     }
     
-    func judge(_ repository: Repository, by settings: SettingTable) throws -> [RuleResult] {
-        guard !rules.isEmpty else { return [] }
+    func judge(_ repository: Repository, by settings: SettingTable) throws -> RuleSourceResult {
+        guard !rules.isEmpty else { return RuleSourceResult(rules: []) }
         
         let files = repository.read(File.self)
         
-        return try rules.map { rule in
+        let results = try rules.map { rule in
             let read = files.subjects.filter(rule.isAbout)
             let judged = read.filter { file in
                 file.text != nil && !settings.isDisabled(rule.declaration.name, at: file.place)
@@ -43,6 +43,8 @@ struct CustomRuleSource: RuleSource {
                 in: repository
             )
         }
+        
+        return RuleSourceResult(rules: results)
     }
     
     // MARK: - Private

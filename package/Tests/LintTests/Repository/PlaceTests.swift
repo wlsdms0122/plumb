@@ -5,6 +5,7 @@
 //  Created by JSilver on 12/24/26.
 //
 
+import Foundation
 import Lint
 import Testing
 
@@ -30,6 +31,24 @@ struct PlaceTests {
         
         // Then
         #expect(written == text)
+    }
+    
+    @Test("A place is coded as it is written, and nothing else is read as one")
+    func codes() throws {
+        // Given
+        let sut: [Place] = [.path("a/b"), .path("./commit:1a"), .content(word: "commit", name: "1a:b"), .path(.root)]
+        let text = #"["a/b","./commit:1a","commit:1a:b","."]"#
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .withoutEscapingSlashes
+        
+        // When
+        let written = String(decoding: try encoder.encode(sut), as: UTF8.self)
+        let read = try JSONDecoder().decode([Place].self, from: Data(text.utf8))
+        
+        // Then
+        #expect(written == text)
+        #expect(read == sut)
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode([Place].self, from: Data(#"["../a"]"#.utf8)) }
     }
     
     @Test("What is no path is under the root and nothing else")

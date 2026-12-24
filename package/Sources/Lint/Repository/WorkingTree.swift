@@ -34,10 +34,10 @@ public struct WorkingTree: RepositoryContent {
             result = Mutex(nil)
         }
         
-        /// One of two files at `path`, neither of which can be told from the other.
-        init(sharing path: Path) {
+        /// The file at `path`, which cannot be read.
+        init(at path: Path, failing reason: String) {
             self.path = path
-            open = { .failure(ReadFailure(place: .path(path), reason: "another file has the same path")) }
+            open = { .failure(ReadFailure(place: .path(path), reason: reason)) }
             result = Mutex(nil)
         }
         
@@ -68,7 +68,7 @@ public struct WorkingTree: RepositoryContent {
     /// In their order.
     public let paths: [Path]
     /// The folders that could not be listed, and those with a file whose path is no text.
-    let failures: [ReadFailure]
+    public let failures: [ReadFailure]
     private let entries: [Path: Entry]
     
     /// Every folder that holds a file at any depth, and the root.
@@ -87,6 +87,29 @@ public struct WorkingTree: RepositoryContent {
     // MARK: - Initializer
     public init(files: [File]) {
         self.init(entries: files.map { Entry($0) }, failures: [])
+    }
+    
+    /// The tree of a repository that somebody else has read.
+    /// - Parameter texts: What is in each file, or nothing where that is no text or could not be read.
+    /// - Parameter folder: The root. A file without a text is opened there when something asks for it.
+    /// - Parameter failures: What of the files and folders could not be read.
+    public init(texts: [Path: String?], in folder: URL, failures: [ReadFailure]) {
+        let known = Dictionary(failures.map { ($0.place, $0.reason) }) { first, _ in first }
+        
+        self.init(
+            entries: texts.map { path, text in
+                if let text {
+                    return Entry(File(path: path, text: text))
+                }
+                
+                return known[.path(path)].map { Entry(at: path, failing: $0) } ?? Entry(opening: path, in: folder)
+            },
+            failures: failures.filter { failure in
+                guard case let .path(path) = failure.place else { return true }
+                
+                return texts[path] == nil
+            }
+        )
     }
     
     /// - Parameter names: Those of the files in `folder`, as the system has them.
@@ -110,7 +133,10 @@ public struct WorkingTree: RepositoryContent {
     
     private init(entries: [Entry], failures: [ReadFailure]) {
         self.init(
-            entries: Dictionary(entries.map { ($0.path, $0) }) { entry, _ in Entry(sharing: entry.path) },
+            entries: Dictionary(entries.map { ($0.path, $0) }) { entry, _ in
+                // Neither can be told from the other.
+                Entry(at: entry.path, failing: "another file has the same path")
+            },
             failures: failures
         )
     }
@@ -153,7 +179,7 @@ public struct WorkingTree: RepositoryContent {
     }
     
     /// Whether a file is at `path`, read or not.
-    func holds(_ path: Path) -> Bool {
+    public func holds(_ path: Path) -> Bool {
         entries[path] != nil
     }
     

@@ -19,12 +19,18 @@ public struct ExampleDeclaration: Sendable {
     public let fixed: [Path: String]
     
     // MARK: - Initializer
-    init(files: [Path: String], findings: [Location] = []) {
+    public init(
+        files: [Path: String],
+        contents: [String] = [],
+        configuration: String? = nil,
+        findings: [Location] = [],
+        fixed: [Path: String] = [:]
+    ) {
         self.files = files
-        self.contents = []
-        self.configuration = nil
+        self.contents = contents
+        self.configuration = configuration
         self.findings = findings
-        self.fixed = [:]
+        self.fixed = fixed
     }
     
     init(_ example: Example) {

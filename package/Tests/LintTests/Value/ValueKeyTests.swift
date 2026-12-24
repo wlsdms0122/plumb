@@ -41,6 +41,22 @@ struct ValueKeyTests {
         #expect(sut == nil)
     }
     
+    @Test("A key is words of small letters and digits, each of which begins with a letter", arguments: [
+        ("limit", true), ("max_url_length", true), ("utf8_only", true),
+        ("", false), ("_limit", false), ("limit_", false), ("max__url", false), ("maxURL", false), ("utf_8", false),
+        ("a.b", false), ("폭", false)
+    ])
+    func tellsKeys(key: String, isValid: Bool) {
+        // Given
+        let sut = ValueKey.self
+        
+        // When
+        let result = sut.isValid(key)
+        
+        // Then
+        #expect(result == isValid)
+    }
+    
     // MARK: - Public
     // MARK: - Private
 }

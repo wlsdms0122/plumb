@@ -6,21 +6,21 @@
 //
 
 /// What one rule comes to in a repository, before an exception hides any of it.
-struct RuleResult: Sendable {
+public struct RuleResult: Sendable {
     // MARK: - Property
-    let rule: RuleDeclaration
+    public let rule: RuleDeclaration
     /// The subjects it is about that were read.
-    let read: Int
+    public let read: Int
     /// Those of them it was handed.
-    let judged: Int
+    public let judged: Int
     /// Each stands at a place and a line that are there, and a fix of it can be applied.
-    let findings: [Finding]
+    public let findings: [Finding]
     /// What could not be read of its subjects.
-    let failures: [ReadFailure]
+    public let failures: [ReadFailure]
     
     // MARK: - Initializer
     /// Throws where one of `findings` is none in `repository`.
-    init(
+    public init(
         of rule: RuleDeclaration,
         read: Int,
         judged: Int,

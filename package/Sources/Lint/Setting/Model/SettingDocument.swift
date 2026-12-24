@@ -16,7 +16,18 @@ public struct SettingDocument: Hashable, Sendable {
         table.sorted { $0.key < $1.key }.map { "\($0.key) = \($0.value.text)" }.joined(separator: "\n")
     }
     
+    /// The way to a date or a time among them, or none where there is none. No value of a rule is one, and the text
+    /// does not hold it.
+    public var momentKey: String? {
+        table.sorted { $0.key < $1.key }.lazy.compactMap { $0.value.momentKey(under: $0.key) }.first
+    }
+    
     // MARK: - Initializer
+    /// Those that `text`, a TOML document, gives the rule `name`, which has the values of `form`.
+    public init(_ text: String, of form: SettingForm, named name: RuleName) throws {
+        try self.init(ValueParser().parse(text), of: form, at: "rules.\(name)")
+    }
+    
     /// Those that `value` writes under `key` for a rule with the values of `form`.
     init(_ value: Value, of form: SettingForm, at key: String) throws(ValueError) {
         let entries = try ValueTable(value, at: key, keys: Set(form.keys))

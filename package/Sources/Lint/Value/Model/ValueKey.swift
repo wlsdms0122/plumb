@@ -49,6 +49,14 @@ struct ValueKey: Hashable, CodingKey {
     }
     
     // MARK: - Public
+    /// Whether some property makes `key`: it is words with a `_` between them, each a small letter and then small
+    /// letters and digits.
+    static func isValid(_ key: String) -> Bool {
+        key.utf8.split(separator: UInt8(ascii: "_"), omittingEmptySubsequences: false).allSatisfy { word in
+            word.first.map(isSmall) == true && word.allSatisfy { isSmall($0) || isDigit($0) }
+        }
+    }
+    
     /// `keys` as one name: `exceptions[0].reason`.
     static func path(_ keys: [any CodingKey]) -> String {
         keys.reduce(into: "") { path, key in

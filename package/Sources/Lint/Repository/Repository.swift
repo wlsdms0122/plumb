@@ -131,6 +131,11 @@ public struct Repository: Sendable {
         path.fileExtension.map { name in languages.contains { $0.extensions.contains(name) } } ?? false
     }
     
+    /// The source files in `tree` that are in no source root.
+    func unrooted(in tree: WorkingTree) -> [Path] {
+        tree.paths.filter { isSource($0) && sourceRoot(of: $0) == nil }
+    }
+    
     /// The innermost source root that `path` is under.
     public func sourceRoot(of path: Path) -> Path? {
         var candidate: Path? = path

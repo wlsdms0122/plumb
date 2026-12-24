@@ -54,16 +54,16 @@ public struct Linter: Sendable {
             languages: languages
         )
         
-        let results = try configurations.sources.flatMap { source in
+        let results = try configurations.sources.map { source in
             try source.judge(repository, by: configurations.settings)
         }
-        let outcomes = results.map { outcome(of: $0, in: repository, as: configurations) }
+        let outcomes = results.flatMap(\.rules).map { outcome(of: $0, in: repository, as: configurations) }
         
         return Report(
             diagnostics: outcomes.flatMap(\.diagnostics),
             unused: unusedEntries(of: configurations, in: tree, outcomes: outcomes),
-            unread: kept.failures + outcomes.flatMap(\.failures),
-            unrooted: kept.paths.filter { repository.isSource($0) && repository.sourceRoot(of: $0) == nil },
+            unread: kept.failures + results.flatMap(\.unread) + outcomes.flatMap(\.failures),
+            unrooted: results.flatMap(\.unrooted),
             ignored: configurations.ignored.count,
             judgements: outcomes.map(\.judgement)
         )

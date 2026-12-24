@@ -6,7 +6,7 @@
 //
 
 /// How sure a rule is of what it finds.
-public enum Severity: String, Hashable, Sendable {
+public enum Severity: String, Hashable, Codable, Sendable {
     /// The sentence is false there.
     case error
     /// A person has to judge. No finding of such a rule has a fix.

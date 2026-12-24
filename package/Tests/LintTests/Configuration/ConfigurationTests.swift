@@ -236,11 +236,11 @@ struct ConfigurationTests {
         ),
         (
             "rules.folder-ban = { folders = [\"./b\"], names = {} }",
-            "`rules.folder-ban.folders[0]`: `./b` is no path under the folder of the configuration"
+            "`rules.folder-ban.folders[0]`: `./b` is no path under the folder it is written from"
         ),
         (
             "rules.folder-ban = { folders = [\"commit:1a\"], names = {} }",
-            "`rules.folder-ban.folders[0]`: `commit:1a` is no path under the folder of the configuration"
+            "`rules.folder-ban.folders[0]`: `commit:1a` is no path under the folder it is written from"
         ),
         ("source_roots = [\"commit:1a\"]", "`source_roots[0]`: `commit:1a` is no pattern of paths"),
         (

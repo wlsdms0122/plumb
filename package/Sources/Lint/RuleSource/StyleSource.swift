@@ -6,14 +6,14 @@
 //
 
 /// The rules of a style, as a configuration can speak to them.
-struct StyleSource: RuleSource {
+public struct StyleSource: RuleSource {
     // MARK: - Property
-    let declarations: [RuleDeclaration]
+    public let declarations: [RuleDeclaration]
     private let rules: [any Rule.Type]
     
     // MARK: - Initializer
     /// Throws where the list of rules and languages is no style.
-    init(_ style: Style) throws(StyleError) {
+    public init(_ style: Style) throws(StyleError) {
         var names: Set<RuleName> = []
         var declarations: [RuleDeclaration] = []
         for rule in style.rules {
@@ -34,17 +34,20 @@ struct StyleSource: RuleSource {
     }
     
     // MARK: - Public
-    func refusals(of settings: SettingTable) -> [SettingRefusal] {
+    public func refusals(of settings: SettingTable) -> [SettingRefusal] {
         rules.flatMap { refusals(by: $0, of: settings) }
     }
     
-    func judge(_ repository: Repository, by settings: SettingTable) throws -> [RuleResult] {
+    /// The languages that `repository` reads its files in are those of the style.
+    public func judge(_ repository: Repository, by settings: SettingTable) throws -> RuleSourceResult {
         var results: [RuleResult] = []
         for (rule, declaration) in zip(rules, declarations) {
             results.append(try judge(rule, as: declaration, in: repository, by: settings))
         }
         
-        return results
+        let tree = try repository.content(WorkingTree.self)
+        
+        return RuleSourceResult(rules: results, unrooted: repository.unrooted(in: tree))
     }
     
     // MARK: - Private

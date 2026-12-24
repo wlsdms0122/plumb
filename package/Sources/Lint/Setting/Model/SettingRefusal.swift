@@ -6,14 +6,20 @@
 //
 
 /// Why a rule does not accept the values that a configuration gives it.
-struct SettingRefusal: Hashable, Sendable {
+public struct SettingRefusal: Hashable, Sendable {
     // MARK: - Property
-    let rule: RuleName
+    public let rule: RuleName
     /// The folder of the configuration.
-    let folder: Path
-    let reason: String
+    public let folder: Path
+    public let reason: String
     
     // MARK: - Initializer
+    public init(rule: RuleName, folder: Path, reason: String) {
+        self.rule = rule
+        self.folder = folder
+        self.reason = reason
+    }
+    
     // MARK: - Public
     // MARK: - Private
 }

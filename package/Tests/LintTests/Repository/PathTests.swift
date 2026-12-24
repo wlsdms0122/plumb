@@ -26,6 +26,20 @@ struct PathTests {
         #expect(sut.text == text)
     }
     
+    @Test("Only a path as it is written is read as one", arguments: [
+        (".", true), ("a/b", true), ("./commit:1a", true),
+        ("", false), ("/a", false), ("a/", false), ("a//b", false), ("./a", false), ("a/../b", false),
+        ("commit:1a", false)
+    ])
+    func readsSpelling(text: String, isPath: Bool) {
+        // Given
+        // When
+        let sut = Path(spelled: text)
+        
+        // Then
+        #expect(sut == (isPath ? Path(text) : nil))
+    }
+    
     @Test("The parents of a path end at the root")
     func endsAtRoot() {
         // Given
