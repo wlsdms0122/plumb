@@ -23,8 +23,8 @@ struct ConfigurationTreeTests {
         let tree = tree([
             "plumb.toml": "rules.word-ban = { word = \"one\" }\nrules.commit-title = { limit = 1 }",
             "a/plumb.toml": "rules.word-ban = { word = \"two\" }",
-            "a/b/plumb.toml": "rules.commit-title = \"standard\"",
-            "a/b/c/plumb.toml": "rules.word-ban = { off = \"It is a test.\" }",
+            "a/b/plumb.toml": "rules.commit-title = { enabled = true }",
+            "a/b/c/plumb.toml": "rules.word-ban = { enabled = false, reason = \"It is a test.\" }",
             "a/b/c/d.txt": ""
         ])
         
@@ -175,7 +175,7 @@ struct ConfigurationTreeTests {
     func holdsWhenIgnoringItself() throws {
         // Given
         let tree = tree([
-            "a/plumb.toml": "ignored = [\"**\"]\nrules.word-ban = \"standard\"",
+            "a/plumb.toml": "ignored = [\"**\"]\nrules.word-ban = { enabled = true }",
             "a/a.txt": "",
             "b.txt": ""
         ])

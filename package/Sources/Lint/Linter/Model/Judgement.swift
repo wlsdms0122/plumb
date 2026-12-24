@@ -11,7 +11,7 @@ public struct Judgement: Hashable, Sendable {
     public let rule: RuleName
     /// The subjects of its kind that were read.
     public let read: Int
-    /// Those of them it was handed. The rest stand where it is off or has no values.
+    /// Those of them it was handed. The rest stand where it is disabled or has no values.
     public let judged: Int
     /// Its findings that an exclusion hid.
     public let hidden: Int

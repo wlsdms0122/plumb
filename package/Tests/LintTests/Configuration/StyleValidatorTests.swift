@@ -24,7 +24,7 @@ struct StyleValidatorTests {
         func findings(in subject: File) -> [Finding] { [] }
     }
     
-    /// Has a value whose key turns a rule off.
+    /// Has a value whose key says whether a rule is enabled.
     private struct Reserved: Rule {
         static let description = RuleDescription(
             name: "reserved",
@@ -33,9 +33,9 @@ struct StyleValidatorTests {
             severity: .error,
             examples: []
         )
-        static let standard: Reserved? = Reserved(off: 1)
+        static let standard: Reserved? = Reserved(enabled: true)
         
-        let off: Int
+        let enabled: Bool
         
         func findings(in subject: File) -> [Finding] { [] }
     }
@@ -78,12 +78,12 @@ struct StyleValidatorTests {
             sentence: "",
             reason: "",
             severity: .error,
-            examples: [Example(configuration: "[rules.reserved-without-standard]\noff = \"a\"\nlimit = 1")]
+            examples: [Example(configuration: "[rules.reserved-without-standard]\nreason = \"a\"\nlimit = 1")]
         )
         static let standard: ReservedWithoutStandard? = nil
         
         let limit: Int
-        let off: String
+        let reason: String
         
         func findings(in subject: File) -> [Finding] { [] }
     }
@@ -95,10 +95,10 @@ struct StyleValidatorTests {
     @Test("What a configuration could not speak to is no style", arguments: [
         ([Misnamed.self], [], StyleError.invalidRuleName("Mis-named")),
         ([WordBan.self, WordBan.self], [], .duplicateRule("word-ban")),
-        ([Reserved.self], [], .reservedKey(rule: "reserved", key: "off")),
+        ([Reserved.self], [], .reservedKey(rule: "reserved", key: "enabled")),
         ([Ambiguous.self], [], .duplicateKey(rule: "ambiguous", key: "max_url")),
         ([Unnamable.self], [], .propertyWithoutKey(rule: "unnamable", property: "_limit")),
-        ([ReservedWithoutStandard.self], [], .reservedKey(rule: "reserved-without-standard", key: "off")),
+        ([ReservedWithoutStandard.self], [], .reservedKey(rule: "reserved-without-standard", key: "reason")),
         ([], [ToyLanguage(), ToyLanguage()], .duplicateExtension("toy"))
     ] as [([any Rule.Type], [any Language], StyleError)])
     func refuses(rules: [any Rule.Type], languages: [any Language], expected: StyleError) {

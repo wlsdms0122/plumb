@@ -99,8 +99,8 @@ struct ConfigurationTests {
             source_roots = ["Sources/*"] # a comment
 
             [rules]
-            plain = "standard"
-            word-ban = { off = "It is a test." }
+            plain = { enabled = true }
+            word-ban = { enabled = false, reason = "It is a test." }
 
             [rules.shaped]
             side = "left"
@@ -124,8 +124,8 @@ struct ConfigurationTests {
         // Then
         guard
             case let .values(values) = sut.settings["shaped"],
-            case .standard = sut.settings["plain"],
-            case .off("It is a test.") = sut.settings["word-ban"]
+            case .enabled = sut.settings["plain"],
+            case .disabled("It is a test.") = sut.settings["word-ban"]
         else {
             Issue.record("the settings are \(sut.settings)")
             return
@@ -167,16 +167,34 @@ struct ConfigurationTests {
         ("rules.word-ban = {}", "`rules.word-ban.word` is missing"),
         ("rules.word-ban = { word = 1 }", "`rules.word-ban.word`: it is a string and not integer"),
         ("rules.word-ban = { word = \"a\", wrod = \"b\" }", "there is no key `rules.word-ban.wrod`"),
+        ("rules.word-ban = false", "`rules.word-ban`: it is a table and not boolean"),
+        ("rules.word-ban = { enabled = false }", "`rules.word-ban.reason` is missing"),
+        ("rules.word-ban = { reason = \"a\" }", "`rules.word-ban.enabled` is missing"),
+        ("rules.word-ban = { enabled = \"a\" }", "`rules.word-ban.enabled`: it is a boolean and not string"),
         (
-            "rules.word-ban = \"off\"",
-            "`rules.word-ban`: it is \"standard\", a table of values or a table of `off`"
+            "rules.word-ban = { enabled = false, reason = \" \" }",
+            "`rules.word-ban.reason`: it says why, and is empty"
         ),
-        ("rules.word-ban = { off = \" \" }", "`rules.word-ban.off`: it says why, and is empty"),
-        ("rules.word-ban = { off = true }", "`rules.word-ban.off`: it is a string and not boolean"),
-        ("rules.word-ban = { off = \"a\", word = \"b\" }", "there is no key `rules.word-ban.word`"),
+        (
+            "rules.word-ban = { enabled = false, reason = true }",
+            "`rules.word-ban.reason`: it is a string and not boolean"
+        ),
+        (
+            "rules.word-ban = { enabled = true, reason = \"a\" }",
+            "`rules.word-ban.reason`: only a disabled rule has one"
+        ),
+        (
+            "rules.word-ban = { enabled = false, reason = \"a\", word = \"b\" }",
+            "there is no key `rules.word-ban.word`"
+        ),
+        ("rules.word-ban = { enabled = true, word = \"b\" }", "there is no key `rules.word-ban.word`"),
+        ("rules.word-ban = { reason = \"a\", word = \"b\" }", "there is no key `rules.word-ban.word`"),
         ("rules.plain = {}", "`rules.plain`: the rule has no values"),
         ("rules.plain = { a = 1 }", "there is no key `rules.plain.a`"),
-        ("rules.limited = \"standard\"", "`rules.limited`: the rule has no standard; give its values"),
+        (
+            "rules.limited = { enabled = true }",
+            "`rules.limited.enabled`: the rule has no standard; give its values"
+        ),
         ("rules.limited = { limit = 0 }", "`rules.limited`: the limit is at least 1"),
         ("rules.limited = { limit = 1.0 }", "`rules.limited.limit`: it is an integer and not float"),
         ("exclusions = [{ path = \"a\", reason = \"b\" }]", "`exclusions[0].rule` is missing"),
@@ -196,7 +214,10 @@ struct ConfigurationTests {
         ),
         ("source_roots = [\"/Sources\"]", "`source_roots[0]`: `/Sources` is no pattern of paths"),
         ("source_roots = [\"../Sources\"]", "`source_roots[0]`: `../Sources` is no pattern of paths"),
-        ("rules.word-ban = { off = \"\\t\\r \" }", "`rules.word-ban.off`: it says why, and is empty"),
+        (
+            "rules.word-ban = { enabled = false, reason = \"\\t\\r \" }",
+            "`rules.word-ban.reason`: it says why, and is empty"
+        ),
         (
             "rules.folder-ban = { folders = [\"./b\"], names = {} }",
             "`rules.folder-ban.folders[0]`: `./b` is no path under the folder of the configuration"
@@ -244,7 +265,7 @@ struct ConfigurationTests {
     @Test("White space is space, tab and carriage return, so a reason of anything else is one")
     func takesReason() throws {
         // Given
-        let text = "rules.word-ban = { off = \" \u{A0}\" }"
+        let text = "rules.word-ban = { enabled = false, reason = \" \u{A0}\" }"
         
         // When
         let sut = try Configuration(file(text), style: style)

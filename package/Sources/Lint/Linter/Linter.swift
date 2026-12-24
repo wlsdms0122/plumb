@@ -71,9 +71,9 @@ public struct Linter: Sendable {
         var findings: [Finding] = []
         for subject in result.subjects {
             let rule: R? = switch configurations.setting(of: description.name, at: subject.place)?.setting {
-            case nil, .standard: standard
+            case nil, .enabled: standard
             case let .values(rule): rule as? R
-            case .off: nil
+            case .disabled: nil
             }
             guard let rule else { continue }
             

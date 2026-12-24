@@ -55,7 +55,7 @@ The name is cut into words, each word is put in small letters, and the words are
 | `maxURLLength` | `max_url_length` |
 | `utf8Only` | `utf8_only` |
 
-No two properties of a rule have one key, and no two parts of one value. No property has the key `off`, since [a setting](../PLUMB-11/SPEC.md#a-setting) says with it that the rule is off. A style with a rule that breaks this, or with a name that is no `property`, is [refused](../PLUMB-17/SPEC.md#a-style).
+No two properties of a rule have one key, and no two parts of one value. No property has the key `enabled` or `reason`, since [a setting](../PLUMB-11/SPEC.md#a-setting) says with them whether the rule is enabled and why it is not. A style with a rule that breaks this, or with a name that is no `property`, is [refused](../PLUMB-17/SPEC.md#a-style).
 
 **Note.** The way back is not one: `max_url` is the key of `maxURL` and of `maxUrl`. An implementation makes the key from the property and never the property from the key.
 

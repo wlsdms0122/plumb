@@ -115,7 +115,7 @@ def finding_elsewhere(repository):
 def nested_configuration(repository):
     """Both reports are made under the configurations there are now, in whichever folder they stand."""
     repository.put("Sources/App/Page/Page.swift", swift("Page", WRONG))
-    repository.put("Sources/App/plumb.toml", '[rules.semicolon]\noff = "for now"\n')
+    repository.put("Sources/App/plumb.toml", '[rules.semicolon]\nenabled = false\nreason = "for now"\n')
     repository.branch()
     (repository.folder / "Sources/App/plumb.toml").unlink()
 

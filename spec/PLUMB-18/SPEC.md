@@ -8,7 +8,7 @@ A repository names files that plumb passes over whole, such as those a generator
 
 ## Motivation
 
-A repository holds files nobody there writes: what a generator made, what was copied in from elsewhere, what a test is fed. No sentence of a style is about them. With settings and exclusions alone, each rule would have to be turned off for them one by one, a rule added to the style later would find them again, and a file that is broken on purpose would leave every run unfinished.
+A repository holds files nobody there writes: what a generator made, what was copied in from elsewhere, what a test is fed. No sentence of a style is about them. With settings and exclusions alone, each rule would have to be disabled for them one by one, a rule added to the style later would find them again, and a file that is broken on purpose would leave every run unfinished.
 
 ## Rules
 
@@ -46,8 +46,8 @@ How many files are ignored, and which patterns are unused, is told in [the repor
 
 ## Alternatives considered
 
-- **Asking for a reason.** A rule turned off and an exclusion depart from the style, and the reason says why. A file that is ignored is not one the style is about, and its path says so.
-- **A setting that turns every rule off in a folder.** The files would still be read, so a broken one would still be unread, and what depends on them would still be judged by them.
+- **Asking for a reason.** A disabled rule and an exclusion depart from the style, and the reason says why. A file that is ignored is not one the style is about, and its path says so.
+- **A setting that disables every rule in a folder.** The files would still be read, so a broken one would still be unread, and what depends on them would still be judged by them.
 - **A way to bring a file back from below.** Whether a configuration is read would then rest on what is written in it.
 - **Refusing a pattern that matches nothing.** Nothing goes unjudged because of it, so the repository can be judged to the end and the pattern told beside what is found. A pattern of source roots that matches nothing leaves unknown what should have been judged.
 

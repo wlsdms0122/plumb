@@ -19,7 +19,7 @@ A guide is worth more when it may be unsure. That a comment has grown long is a 
 
 A sentence is a warning when the rule cannot tell for certain that it is false, and also when it can tell and the style holds the sentence only as a rule of thumb. In both, somebody still has to decide.
 
-A rule has [one severity](../PLUMB-2/SPEC.md#one-sentence). It is written in the rule's description and nowhere else. A configuration can turn a rule off ([PLUMB-11](../PLUMB-11/SPEC.md)) and cannot change its severity.
+A rule has [one severity](../PLUMB-2/SPEC.md#one-sentence). It is written in the rule's description and nowhere else. A configuration can disable a rule ([PLUMB-11](../PLUMB-11/SPEC.md)) and cannot change its severity.
 
 ## Interactions
 

@@ -78,7 +78,7 @@ struct CommandRunnerTests {
                 text = "bad"
                 reason = "It is old."
                 """,
-            "a/plumb.toml": "rules.word-ban = { off = \"It is a test.\" }",
+            "a/plumb.toml": "rules.word-ban = { enabled = false, reason = \"It is a test.\" }",
             "Sources/App/a.toy": "good\nbad",
             "Sources/App/b.toy": "bad",
             "b.toy": "",
@@ -335,8 +335,12 @@ struct CommandRunnerTests {
     
     @Test("A rule is shown with the setting in force at a path and the file that gave it", arguments: [
         ("a/b", "At a/b, from a/plumb.toml:\n    [rules.word-ban]\n    word = \"good\"\n"),
-        ("c", "At c, from c/plumb.toml:\n    [rules]\n    word-ban = \"standard\"\n"),
-        ("d/text.txt", "At d/text.txt, from d/plumb.toml:\n    [rules.word-ban]\n    off = \"It is old.\"\n"),
+        ("c", "At c, from c/plumb.toml:\n    [rules.word-ban]\n    enabled = true\n"),
+        (
+            "d/text.txt",
+            "At d/text.txt, from d/plumb.toml:\n    [rules.word-ban]\n    enabled = false\n"
+                + "    reason = \"It is old.\"\n"
+        ),
         (".", "At . no configuration sets it, and it has its standard.\n")
     ])
     func showsSetting(path: String, expected: String) throws {
@@ -344,8 +348,8 @@ struct CommandRunnerTests {
         let repository = try repository([
             "a/plumb.toml": "rules.word-ban = { word = \"good\" }",
             "a/b/text.txt": "",
-            "c/plumb.toml": "rules.word-ban = \"standard\"",
-            "d/plumb.toml": "rules.word-ban = { off = \"It is old.\" }",
+            "c/plumb.toml": "rules.word-ban = { enabled = true }",
+            "d/plumb.toml": "rules.word-ban = { enabled = false, reason = \"It is old.\" }",
             "d/text.txt": ""
         ])
         

@@ -30,7 +30,7 @@ For every rule of the style:
 | count | what it counts |
 |---|---|
 | read | the subjects of its kind that were read |
-| judged | those of them it was handed, the rest standing where it is off or has no values |
+| judged | those of them it was handed, the rest standing where it is disabled or has no values |
 | hidden | its findings that an exclusion hid |
 
 ### Order

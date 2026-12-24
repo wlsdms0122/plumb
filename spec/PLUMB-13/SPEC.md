@@ -8,7 +8,7 @@ An exclusion says that a rule does not hold at a place, and why. The rule still 
 
 ## Motivation
 
-A rule turned off for a folder because of one file goes unjudged in all the others. And an exception stays in its file after the code it was about is gone, until the day it hides something new that nobody meant it to.
+A rule disabled for a folder because of one file goes unjudged in all the others. And an exception stays in its file after the code it was about is gone, until the day it hides something new that nobody meant it to.
 
 ## Rules
 

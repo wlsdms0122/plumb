@@ -8,7 +8,7 @@ A repository says its own part in a file named `plumb.toml`: the files to pass o
 
 ## Motivation
 
-A misspelled rule in a file that turns rules off leaves the rule on, and one in a file that gives values leaves the rule unjudged. Both look like a file that works. And an exception with no reason written down cannot be told from one somebody forgot.
+A misspelled rule in a file that disables rules leaves the rule enabled, and one in a file that gives values leaves the rule unjudged. Both look like a file that works. And an exception with no reason written down cannot be told from one somebody forgot.
 
 ## Rules
 
@@ -29,14 +29,15 @@ Each key may be left out, and there is no other. The tables here give what the f
 ignored = ["package/Sources/Generated/**"]
 source_roots = ["package/Sources/*", "package/Tests/*"]
 
-[rules]
-first-rule = "standard"
+[rules.first-rule]
+enabled = true
 
 [rules.second-rule]
 limit = 8
 
 [rules.third-rule]
-off = "the layout here is a generator's"
+enabled = false
+reason = "the layout here is a generator's"
 
 [[exclusions]]
 rule = "fourth-rule"
@@ -46,15 +47,19 @@ reason = "the names are the grammar's"
 
 ### A setting
 
-| setting | written as | what the rule does where it is in force |
+A setting is a table of one of these forms.
+
+| setting | what the table holds | what the rule does where it is in force |
 |---|---|---|
-| standard | the string `"standard"` | judges with the [standard](../PLUMB-4/SPEC.md#the-standard). Refused for a rule that has none |
-| values | a table of the rule's values, each under [its key](../PLUMB-4/SPEC.md#the-key-of-a-value) | judges with these values. Refused for a rule that has no values |
-| off | a table of `off` alone, a string that is the reason | judges nothing |
+| enabled | `enabled` alone, the boolean `true` | judges with the [standard](../PLUMB-4/SPEC.md#the-standard). Refused for a rule that has none |
+| values | the rule's values, each under [its key](../PLUMB-4/SPEC.md#the-key-of-a-value) | judges with these values. Refused for a rule that has no values |
+| disabled | `enabled`, the boolean `false`, and `reason`, a string that says why | judges nothing |
+
+The forms do not mix: a table that holds `enabled` or `reason` holds no value of the rule.
 
 A reason is a string with something in it other than [white space](../PLUMB-7/SPEC.md#characters).
 
-A rule that no configuration sets judges as [its standard](../PLUMB-4/SPEC.md#the-standard) has it. `"standard"` is how a rule that a folder above turned off, or gave values, is brought back to what the style says.
+A rule that no configuration sets judges as [its standard](../PLUMB-4/SPEC.md#the-standard) has it. `enabled = true` is how a rule that a folder above disabled, or gave values, is brought back to what the style says.
 
 ### What is refused
 
@@ -76,9 +81,9 @@ Which setting is in force at a place is [PLUMB-12](../PLUMB-12/SPEC.md)'s.
 
 ## Alternatives considered
 
-- **Comments in the code that turn a rule off.** A folder has nowhere to put one, and a comment says what is true of the code and not how a tool should look at it.
-- **A table of its own for the values, inside the rule's.** Every rule would be written one level deeper to leave one word free, and that word can be kept from values instead.
-- **A list of the rules that are off, beside the settings.** One rule could then stand in both.
+- **Comments in the code that disable a rule.** A folder has nowhere to put one, and a comment says what is true of the code and not how a tool should look at it.
+- **A table of its own for the values, inside the rule's.** Every rule would be written one level deeper to leave two words free, and those words can be kept from values instead.
+- **A list of the rules that are disabled, beside the settings.** One rule could then stand in both.
 - **Judging the rest when one configuration does not read.** What was judged under its folder would have been judged by other rules than the repository asked for.
 
 ## Notes

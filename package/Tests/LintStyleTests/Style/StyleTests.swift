@@ -112,7 +112,7 @@ struct StyleTests {
         // Given
         let files: [Path: String] = [
             "plumb.toml": "source_roots = [\"Sources/*\"]",
-            "Sources/App/Format/plumb.toml": "rules.sibling-cycle = { off = \"It is a test.\" }",
+            "Sources/App/Format/plumb.toml": "rules.sibling-cycle = { enabled = false, reason = \"It is a test.\" }",
             "Sources/App/Format/Format/Format.swift": "struct Format { let page: Page }",
             "Sources/App/Format/Field/Field.swift": "struct Field { let width: Width }",
             "Sources/App/Format/Width/Width.swift": "struct Width { let field: Field }",

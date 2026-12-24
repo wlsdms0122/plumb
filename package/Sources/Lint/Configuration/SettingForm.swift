@@ -31,7 +31,9 @@ public struct SettingForm: Sendable {
                 keys = known
             }
         }
-        guard !keys.contains("off") else { throw .reservedKey(rule: name, key: "off") }
+        if let key = Setting.reservedKeys.first(where: keys.contains) {
+            throw .reservedKey(rule: name, key: key)
+        }
         
         self.keys = keys.sorted()
         self.standard = standard.mapValues(\.text)

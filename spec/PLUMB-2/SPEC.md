@@ -8,7 +8,7 @@ A rule is a function from one subject to the places where one sentence of a styl
 
 ## Motivation
 
-A check that opens files itself can be tried only on a disk, and what it looked at is known only to it. A check that says two things cannot be turned off for one of them, and when it is silent nobody can tell which of the two was looked at. If each check is one sentence, handed what it judges, then turning it off, testing it, counting what it judged and reading what it says are each done one way for all of them.
+A check that opens files itself can be tried only on a disk, and what it looked at is known only to it. A check that says two things cannot be disabled for one of them, and when it is silent nobody can tell which of the two was looked at. If each check is one sentence, handed what it judges, then disabling it, testing it, counting what it judged and reading what it says are each done one way for all of them.
 
 ## Rules
 

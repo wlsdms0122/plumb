@@ -153,8 +153,8 @@ struct LinterTests {
         let contents = contents([
             "plumb.toml": "rules.word-ban = { word = \"one\" }",
             "a/plumb.toml": "rules.word-ban = { word = \"two\" }",
-            "a/b/plumb.toml": "rules.commit-title = \"standard\"",
-            "a/b/c/plumb.toml": "rules.word-ban = \"standard\"",
+            "a/b/plumb.toml": "rules.commit-title = { enabled = true }",
+            "a/b/c/plumb.toml": "rules.word-ban = { enabled = true }",
             "text.txt": "one\ntwo\nbad",
             "a/text.txt": "one\ntwo\nbad",
             "a/b/text.txt": "one\ntwo\nbad",
@@ -172,13 +172,13 @@ struct LinterTests {
         ])
     }
     
-    @Test("What is off above can be on below, and the other way round")
-    func turnsOnAndOff() throws {
+    @Test("What is disabled above can be enabled below, and the other way round")
+    func enablesAndDisables() throws {
         // Given
         let contents = contents([
-            "plumb.toml": "rules.word-ban = { off = \"It is old.\" }",
-            "a/plumb.toml": "rules.word-ban = \"standard\"",
-            "a/b/plumb.toml": "rules.word-ban = { off = \"It is old.\" }",
+            "plumb.toml": "rules.word-ban = { enabled = false, reason = \"It is old.\" }",
+            "a/plumb.toml": "rules.word-ban = { enabled = true }",
+            "a/b/plumb.toml": "rules.word-ban = { enabled = false, reason = \"It is old.\" }",
             "text.txt": "bad",
             "a/text.txt": "bad",
             "a/b/text.txt": "bad"

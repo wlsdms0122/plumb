@@ -41,6 +41,15 @@ struct ValueTable {
         return try string(value, at: path(of: key))
     }
     
+    func boolean(_ key: String) throws(ValueError) -> Bool {
+        guard let value = entries[key] else { throw .keyNotFound(path(of: key)) }
+        guard case let .boolean(boolean) = value else {
+            throw .invalidValue(key: path(of: key), reason: "it is a boolean and not \(value.type)")
+        }
+        
+        return boolean
+    }
+    
     /// The string under `key`, which has something in it other than white space.
     func reason(_ key: String) throws(ValueError) -> String {
         let reason = try string(key)
