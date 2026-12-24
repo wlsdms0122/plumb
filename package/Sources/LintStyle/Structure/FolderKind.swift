@@ -29,7 +29,9 @@ struct FolderKind: Rule {
             look like parts of its concept, and nothing tells which they are.
             """,
         limitation: """
-            Only sources count: a group with a resource in it, and a folder of resources in a module, are not found.
+            Only sources count: a group with a resource in it, and a folder of resources in a module, are not found. A \
+            source root is a group whatever is in it, so a source right in one is not found here. In a source root \
+            under `tests` a `model` may be in a group, since it stands where the one it tests does.
             """,
         severity: .error,
         examples: [
@@ -64,25 +66,31 @@ struct FolderKind: Rule {
             ),
             Example(
                 [
+                    "Sources/App/App.swift": "struct App {}",
                     "Sources/App/Format/Field/Field.swift": "struct Field {}",
                     "Sources/App/Format/Field/Model/Width.swift": "struct Width {}",
                     "Sources/App/Format/Field/Model/Extension/Width+Literal.swift": "extension Width {}",
                     "Sources/App/Format/JSON/JSON.swift": "struct JSON {}",
                     "Sources/App/Format/JSON/Resource/schema.json": "{}",
                     "Sources/App/Model/Model.swift": "struct Model {}",
-                    "Sources/App/Model/Model/Layer.swift": "struct Layer {}"
+                    "Sources/App/Model/Model/Layer.swift": "struct Layer {}",
+                    "Tests/AppTests/Format/Field/Model/Extension/Width+LiteralTests.swift": "struct LiteralTests {}",
+                    "Tests/AppTests/Format/Field/Model/WidthTests.swift": "struct WidthTests {}",
+                    "Tests/AppTests/Model/Model/LayerTests.swift": "struct LayerTests {}"
                 ],
-                configuration: "source_roots = [\"Sources/*\"]"
+                configuration: "source_roots = [\"Sources/*\", \"Tests/*\"]"
             )
         ]
     )
     
-    static let standard: FolderKind? = FolderKind(model: "Model", modelExtension: "Extension")
+    static let standard: FolderKind? = FolderKind(model: "Model", modelExtension: "Extension", tests: "Tests")
     
     /// The folder in a module for the models it is made with.
     let model: String
     /// The folder in that one for the extensions of the models.
     let modelExtension: String
+    /// The folder that the source roots of tests are in.
+    let tests: String
     
     // MARK: - Initializer
     // MARK: - Public
@@ -120,15 +128,19 @@ struct FolderKind: Rule {
     // MARK: - Private
     /// What a folder is turns on what the one around it is, as far up as the source root.
     private func kind(of folder: Folder) -> Kind {
-        if let parent = folder.parent, parent.root == folder.root {
-            switch kind(of: parent) {
-            case .module where folder.path.name == model: return .model
-            case .model where folder.path.name == modelExtension: return .modelExtension
-            default: break
-            }
-        }
+        guard folder.path != folder.root, let parent = folder.parent else { return .group }
         
-        return folder.sources.isEmpty ? .group : .module
+        switch kind(of: parent) {
+        case .module where folder.path.name == model: return .model
+        case .group where folder.path.name == model && isAmongTests(parent): return .model
+        case .model where folder.path.name == modelExtension: return .modelExtension
+        default: return folder.sources.isEmpty ? .group : .module
+        }
+    }
+    
+    /// Whether `group` is a folder of tests that stands for a module, and is not the source root of all.
+    private func isAmongTests(_ group: Folder) -> Bool {
+        group.path != group.root && group.root?.names.contains(Substring(tests)) == true
     }
     
     /// One for each folder of sources in `folder` whose name is not `part`.
