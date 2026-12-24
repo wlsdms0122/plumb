@@ -35,7 +35,12 @@ struct SwiftCommentTests {
         ("// a\nimport A", "elsewhere"),
         ("let b = [\n    // a\n    1\n]", "elsewhere"),
         ("switch b {\n// a\ncase 1: break\n}", "elsewhere"),
-        ("let b = 1\n// a", "elsewhere")
+        ("let b = 1\n// a", "elsewhere"),
+        ("/** a */\nstruct A {}", "structDecl"),
+        ("/** a */ struct A {}", "unsettled"),
+        ("func a(/** a */ b: Int) {}", "unsettled"),
+        ("let b = c(/** a */ 1)", "elsewhere"),
+        ("let b = 1 /** a */\nlet c = 1", "elsewhere")
     ])
     func findsPlacement(text: String, placement: String) throws {
         // Given
@@ -62,6 +67,18 @@ struct SwiftCommentTests {
             "unsettled", "structDecl", "structDecl", "structDecl", "elsewhere"
         ])
         #expect(sut.map(\.isDocumented) == [false, true, true, true, false])
+    }
+    
+    @Test("A comment behind another on its line stands above what is under them")
+    func findsPlacementBehindComment() {
+        // Given
+        let text = "/* a */ /** b */\nstruct A {}"
+        
+        // When
+        let sut = repository(["A.swift": text]).subjects(SwiftComment.self)
+        
+        // Then
+        #expect(sut.map { description($0.placement) } == ["unsettled", "structDecl"])
     }
     
     @Test("Each marker is where it starts in the bytes of the file")

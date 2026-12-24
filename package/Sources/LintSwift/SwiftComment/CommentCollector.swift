@@ -14,7 +14,7 @@ final class CommentCollector: SyntaxVisitor {
         let comment: Comment
         /// The offset each of its markers starts at: one for each line, or the one of a block.
         let starts: [Int]
-        /// The token it is before, or none where it is after code on its line.
+        /// The token it is before, or none where it is after code and ends its line.
         let token: TokenSyntax?
     }
     
@@ -37,7 +37,11 @@ final class CommentCollector: SyntaxVisitor {
     // MARK: - Lifecycle
     override func visit(_ token: TokenSyntax) -> SyntaxVisitorContinueKind {
         add(token.leadingTrivia, at: token.position, before: token)
-        add(token.trailingTrivia, at: token.endPositionBeforeTrailingTrivia, before: nil)
+        add(
+            token.trailingTrivia,
+            at: token.endPositionBeforeTrailingTrivia,
+            before: token.nextToken(viewMode: .sourceAccurate)
+        )
         
         return .skipChildren
     }
@@ -47,6 +51,7 @@ final class CommentCollector: SyntaxVisitor {
     private func add(_ trivia: Trivia, at start: AbsolutePosition, before token: TokenSyntax?) {
         var position = start
         var isAlone = start.utf8Offset == 0
+        var isAfterCode = !isAlone
         for piece in trivia {
             let line = file.line(at: position)
             let comment: Comment?
@@ -69,13 +74,19 @@ final class CommentCollector: SyntaxVisitor {
             case .newlines, .carriageReturns, .carriageReturnLineFeeds:
                 comment = nil
                 isAlone = true
+                isAfterCode = false
             
             default:
                 comment = nil
             }
             if let comment {
+                let isEnding = file.line(at: position + piece.sourceLength) != token.map(file.line(of:))
                 add(
-                    Entry(comment: comment, starts: [position.utf8Offset], token: isAlone ? token : nil),
+                    Entry(
+                        comment: comment,
+                        starts: [position.utf8Offset],
+                        token: isAfterCode && isEnding ? nil : token
+                    ),
                     isJoining: isJoining
                 )
                 isAlone = isAlone && comment.form == .line

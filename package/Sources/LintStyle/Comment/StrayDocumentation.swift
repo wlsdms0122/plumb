@@ -13,14 +13,17 @@ struct StrayDocumentation: Rule {
     // MARK: - Property
     static let description = RuleDescription(
         name: "stray-documentation",
-        sentence: "`///` is written above a declaration that is no variable of a body, and nowhere else.",
+        sentence: """
+            `///` and `/** */` are written above a declaration that is no variable of a body, and nowhere else.
+            """,
         reason: """
-            `///` is what a type, a function or a property is. Above a statement or after code there is nothing for it \
-            to be about, and what it says of a variable in the body of a function is a remark, as `//` holds them.
+            They are what a type, a function or a property is. Above a statement or after code there is nothing for \
+            them to be about, and what they say of a variable in the body of a function is a remark, as `//` and \
+            `/* */` hold them.
             """,
         limitation: """
-            Passed over is one that may yet be about a declaration: a blank line away from it, among its attributes, \
-            or above an extension, a parameter or an `#if`. So is a block comment.
+            Passed over is one that may yet be about a declaration: a blank line away from it or on its line, among \
+            its attributes, or above an extension, a parameter or an `#if`.
             """,
         severity: .error,
         examples: [
@@ -87,6 +90,7 @@ struct StrayDocumentation: Rule {
                 findings: [
                     Location("Sources/App/Page/Page.swift", line: 4),
                     Location("Sources/App/Page/Page.swift", line: 7),
+                    Location("Sources/App/Page/Page.swift", line: 10),
                     Location("Sources/App/Page/Page.swift", line: 13)
                 ],
                 fixed: [
@@ -100,7 +104,7 @@ struct StrayDocumentation: Rule {
                             // In points.
                             // swiftlint:disable:next all
                             let width = 1
-                            /** In points. */
+                            /* In points. */
                             let text = \"""
                               \\(run {
                                 // Later.
@@ -131,6 +135,11 @@ struct StrayDocumentation: Rule {
                             /// Turns it once.
                             func turn() {}
                         }
+
+                        /**
+                         * Closes it.
+                         */
+                        func close(/** The side that is up. */ side: Side) {}
                     }
                     """
             ])
@@ -142,17 +151,20 @@ struct StrayDocumentation: Rule {
     // MARK: - Initializer
     // MARK: - Public
     func findings(in comment: SwiftComment) -> [Finding] {
-        guard comment.comment.isDocumentation, comment.comment.form == .line, isStray(comment.placement) else {
-            return []
-        }
+        guard comment.comment.isDocumentation, isStray(comment.placement) else { return [] }
         
-        // One with more slashes keeps them after the two.
+        let isLine = comment.comment.form == .line
+        
+        // One with more slashes or stars keeps them after the two.
         return [
             Finding(
                 Location(comment.file.path, line: comment.comment.line),
-                "`///` documents a type, a function or a property, and it stands at none of them here; write `//`",
+                """
+                it documents a type, a function or a property, and stands at none of them here; write it with \
+                `\(isLine ? "//" : "/* */")`
+                """,
                 fix: Fix(comment.starts.map { start in
-                    TextEdit(path: comment.file.path, range: start ..< start + 3, replacement: "//")
+                    TextEdit(path: comment.file.path, range: start ..< start + 3, replacement: isLine ? "//" : "/*")
                 })
             )
         ]
