@@ -13,17 +13,18 @@ struct UnmarkedDocumentation: Rule {
     // MARK: - Property
     static let description = RuleDescription(
         name: "unmarked-documentation",
-        sentence: "A comment that documents a declaration is written with `///`.",
+        sentence: "A comment that documents a declaration is written with `///` or `/** */`.",
         reason: """
-            The two markers say two things: `///` is what a type, a function or a property is, and `//` is a remark on \
-            the code. With `//` above a declaration neither a reader nor a tool can tell which it is.
+            The markers say two things: `///` and `/** */` are what a type, a function or a property is, and `//` and \
+            `/* */` are a remark on the code. With a remark above a declaration neither a reader nor a tool can tell \
+            which it is.
             """,
         limitation: """
-            Passed over are a comment that opens the file, one a blank line away, one beside a `///`, an instruction \
-            to a tool, code that is commented out, a block comment, and one above an extension or inside a function. \
-            So is one above several declarations of one kind with no blank line between them, which may be the heading \
-            of them all, and with it every other above that kind in the same body. Where each heading is above one \
-            declaration alone, they are found.
+            Passed over are a comment that opens the file, one a blank line away or on the line of the declaration, \
+            one beside documentation, an instruction to a tool, code that is commented out, and one above an extension \
+            or inside a function. So is one above several declarations of one kind with no blank line between them, \
+            which may be the heading of them all, and with it every other above that kind in the same body. Where each \
+            heading is above one declaration alone, they are found.
             """,
         severity: .error,
         examples: [
@@ -77,12 +78,19 @@ struct UnmarkedDocumentation: Rule {
 
                           /* In points. */
                           let depth: Int
+
+                          /*
+                           * Turns it.
+                           */
+                          func turn() {}
                         }
                         """
                 ],
                 findings: [
                     Location("Sources/App/Page/Page.swift", line: 3),
-                    Location("Sources/App/Page/Page.swift", line: 7)
+                    Location("Sources/App/Page/Page.swift", line: 7),
+                    Location("Sources/App/Page/Page.swift", line: 11),
+                    Location("Sources/App/Page/Page.swift", line: 14)
                 ],
                 fixed: [
                     "Sources/App/Page/Page.swift": """
@@ -96,8 +104,13 @@ struct UnmarkedDocumentation: Rule {
                           // swiftlint:disable:next identifier_name
                           let h: Int
 
-                          /* In points. */
+                          /** In points. */
                           let depth: Int
+
+                          /**
+                           * Turns it.
+                           */
+                          func turn() {}
                         }
                         """
                 ]
@@ -164,7 +177,24 @@ struct UnmarkedDocumentation: Rule {
                         func open() {
                             // It is turned once.
                             let turned = true
+                            /* Turns it once more. */
+                            func turn() {}
+                            // The last time.
+                            turn()
                         }
+                    }
+                    """,
+                "Sources/App/Page/Side.swift": """
+                    struct Side {
+                        /** In points. */
+                        let width: Int
+
+                        /* Around the text. */
+                        var top: Int { 1 }
+                        var bottom: Int { 1 }
+
+                        /* swiftlint:disable:next all */
+                        func open() {}
                     }
                     """,
                 "Sources/App/Page/Leaf.swift": """
@@ -187,20 +217,25 @@ struct UnmarkedDocumentation: Rule {
     func findings(in comment: SwiftComment) -> [Finding] {
         guard
             case let .declaration(declaration, isLocal: false) = comment.placement,
-            comment.comment.form == .line, comment.comment.line > 1, !comment.isDocumented,
+            comment.comment.line > 1, !comment.isDocumented,
             isProse(comment.comment.texts), !comment.isCode, !isAmongHeadings(declaration)
         else { return [] }
         
-        // An instruction works in a `//` alone, so one below the first line keeps all of them as they are.
+        // An instruction works in a remark alone, so one below the first line keeps all of them as they are.
         let isFixed = !comment.comment.texts.contains(where: isInstruction)
+        let isLine = comment.comment.form == .line
         
         return [
             Finding(
                 Location(comment.file.path, line: comment.comment.line),
-                "it documents the declaration under it; write it with `///`",
+                "it documents the declaration under it; write it with `\(isLine ? "///" : "/** */")`",
                 fix: isFixed
                     ? Fix(comment.starts.map { start in
-                        TextEdit(path: comment.file.path, range: start ..< start + 2, replacement: "///")
+                        TextEdit(
+                            path: comment.file.path,
+                            range: start ..< start + 2,
+                            replacement: isLine ? "///" : "/**"
+                        )
                     })
                     : nil
             )
@@ -247,14 +282,16 @@ struct UnmarkedDocumentation: Rule {
         item.as(MemberBlockItemSyntax.self)?.decl.kind ?? item.as(CodeBlockItemSyntax.self)?.item.kind
     }
     
-    /// What the last line of the `//` comment right above `item` says.
+    /// What the remark right above `item` says, of one in `//` its last line.
     private func headingText(above item: Syntax) -> String? {
         let pieces = item.leadingTrivia.reversed().filter { !$0.isSpaceOrTab }
-        guard pieces.count > 1, lineBreaks(in: pieces[0]) == 1, case let .lineComment(text) = pieces[1] else {
-            return nil
-        }
+        guard pieces.count > 1, lineBreaks(in: pieces[0]) == 1 else { return nil }
         
-        return String(text.drop { $0 == "/" }.drop(while: \.isWhitespace))
+        switch pieces[1] {
+        case let .lineComment(text): return String(text.drop { $0 == "/" }.drop(while: \.isWhitespace))
+        case let .blockComment(text): return String(text.dropFirst(2).dropLast(2).drop { $0 == "*" || $0.isWhitespace })
+        default: return nil
+        }
     }
     
     /// Whether `item` is on the line after the one before it, with nothing said of it.
