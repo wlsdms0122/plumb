@@ -56,7 +56,7 @@ struct VariableStorageTests {
     // MARK: - Public
     // MARK: - Private
     private func variable(in text: String) throws -> VariableDeclSyntax {
-        let file = SwiftFile(path: "Page.swift", root: nil, units: [], text: text)
+        let file = SwiftFile(path: "Page.swift", root: nil, text: text)
         let group = try #require(file.tree.statements.first?.item.asProtocol(DeclGroupSyntax.self))
         
         return try #require(group.memberBlock.members.first?.decl.as(VariableDeclSyntax.self))
