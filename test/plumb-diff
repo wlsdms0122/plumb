@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Runs tool/plumb-diff over repositories made for it, by the plumb on PATH.
+
+usage: test/plumb-diff
+"""
+
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+TOOL = pathlib.Path(__file__).resolve().parent.parent / "tool/plumb-diff"
+CONFIGURATION = 'source_roots = ["Sources/*"]\n'
+failures = []
+
+
+class Repository:
+    def __init__(self, folder):
+        self.folder = pathlib.Path(folder).resolve() / "app"
+        self.folder.mkdir()
+        self.git("init", "--quiet", "--initial-branch", "develop")
+
+    def git(self, *arguments):
+        identity = ["-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"]
+        subprocess.run(["git", *identity, *arguments], cwd=self.folder, check=True, stdout=subprocess.DEVNULL)
+
+    def put(self, name, text):
+        path = self.folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def commit(self):
+        self.git("add", "--all")
+        self.git("commit", "--quiet", "-m", "commit")
+
+    def branch(self):
+        self.commit()
+        self.git("switch", "--quiet", "--create", "feature")
+
+    def run(self, *arguments, folder=".", environment=None):
+        result = subprocess.run(
+            [TOOL, *arguments], cwd=self.folder / folder, env=os.environ | (environment or {}), capture_output=True, text=True
+        )
+
+        return result.returncode, result.stdout, result.stderr
+
+
+def swift(name, body):
+    """A source with nothing to find but what `body` brings."""
+    return (
+        f"//\n//  {name}.swift\n//  App\n//\n//  Created by JSilver on 12/24/26.\n//\n\n"
+        f"struct {name} {{\n    // MARK: - Property\n{body}\n"
+        "    // MARK: - Initializer\n    // MARK: - Public\n    // MARK: - Private\n}\n"
+    )
+
+
+CLEAN = "    let width: Int\n    "
+WRONG = "    let width: Int;\n    "
+
+
+def test(function):
+    with tempfile.TemporaryDirectory() as folder:
+        repository = Repository(folder)
+        repository.put("lint.toml", CONFIGURATION)
+
+        try:
+            function(repository)
+            print(f"ok    {function.__doc__}")
+        except AssertionError as error:
+            failures.append(function.__name__)
+            print(f"FAIL  {function.__doc__}\n{error}")
+
+
+def old_finding(repository):
+    """A finding of a file nobody touched is not told."""
+    repository.put("Sources/App/Page/Page.swift", swift("Page", WRONG))
+    repository.branch()
+    repository.put("Sources/App/Leaf/Leaf.swift", swift("Leaf", CLEAN))
+
+    status, output, _ = repository.run("check", "develop")
+
+    assert status == 0 and "Page.swift" not in output, output
+
+
+def finding_of_changed_file(repository):
+    """A file that changed is told of whole, committed or not, what it had before included."""
+    repository.put("Sources/App/Page/Page.swift", swift("Page", WRONG))
+    repository.branch()
+    repository.put("Sources/App/Page/Page.swift", swift("Page", WRONG.replace("width", "height")))
+
+    uncommitted = repository.run("check", "develop")
+    repository.commit()
+    committed = repository.run("check", "develop")
+
+    assert uncommitted == committed, f"{uncommitted}\n{committed}"
+    assert committed[0] == 1 and "Page.swift:10: error" in committed[1], committed[1]
+
+
+def finding_elsewhere(repository):
+    """What a change makes wrong at a place that did not change is told."""
+    repository.put("Sources/App/Page/Leaf/Leaf.swift", swift("Leaf", CLEAN))
+    repository.branch()
+    repository.put("Sources/App/Page/Page.swift", swift("Page", CLEAN))
+
+    status, output, _ = repository.run("check", "develop")
+
+    assert status == 1 and "Sources/App/Page/Leaf: error" in output, output
+
+
+def nested_configuration(repository):
+    """Both reports are made under the configurations there are now, in whichever folder they stand."""
+    repository.put("Sources/App/Page/Page.swift", swift("Page", WRONG))
+    repository.put("Sources/App/lint.toml", '[rules.semicolon]\noff = "for now"\n')
+    repository.branch()
+    (repository.folder / "Sources/App/lint.toml").unlink()
+
+    status, output, _ = repository.run("check", "develop")
+
+    assert status == 0 and "Page.swift" not in output, output
+
+
+def new_configuration(repository):
+    """What a configuration written on the branch brings to a file nobody touched is not told."""
+    (repository.folder / "lint.toml").unlink()
+    repository.put("Sources/App/Page/Page.swift", swift("Page", CLEAN))
+    repository.put("Sources/App/Page/Leaf/Leaf.swift", swift("Leaf", CLEAN))
+    repository.branch()
+    repository.put("lint.toml", CONFIGURATION)
+
+    status, output, _ = repository.run("check", "develop")
+
+    assert status == 0 and "error:" not in output, output
+
+
+def new_source_root(repository):
+    """A source root the branch brings does not keep the rest from being compared."""
+    repository.put("Sources/App/Page/Page.swift", swift("Page", WRONG))
+    repository.branch()
+    repository.put("lint.toml", 'source_roots = ["Sources/*", "Plugins/*"]\n')
+    repository.put("Plugins/Tool/Leaf/Leaf.swift", swift("Leaf", WRONG))
+    repository.put("Sources/App/lint.toml", 'source_roots = ["Macro"]\n')
+    repository.put("Sources/App/Macro/Mark/Mark.swift", swift("Mark", CLEAN))
+
+    status, output, error = repository.run("check", "develop")
+
+    assert status == 1 and "Leaf.swift:10: error" in output and "Page.swift" not in output, output + error
+
+
+def fixing(repository):
+    """`fix` mends the files that changed and no other."""
+    repository.put("Sources/App/Page/Page.swift", swift("Page", WRONG))
+    repository.branch()
+    repository.put("Sources/App/Leaf/Leaf.swift", swift("Leaf", WRONG))
+    (repository.folder / "link.swift").symlink_to("Sources/App/Leaf/Leaf.swift")
+
+    status, output, _ = repository.run("fix", "develop", folder="Sources/App")
+
+    assert status == 0 and "Sources/App/Leaf/Leaf.swift: fixed" in output, output
+    assert ";" not in (repository.folder / "Sources/App/Leaf/Leaf.swift").read_text()
+    assert ";" in (repository.folder / "Sources/App/Page/Page.swift").read_text()
+
+
+def hook(repository):
+    """What git tells a hook of its own index and folder does not reach it."""
+    repository.put("Sources/App/Page/Page.swift", swift("Page", WRONG))
+    repository.branch()
+    environment = {"GIT_DIR": ".git", "GIT_INDEX_FILE": ".git/index.of-hook"}
+
+    assert repository.run("check", "develop", environment=environment) == repository.run("check", "develop")
+
+
+def leaving_no_worktree(repository):
+    """No worktree is left behind."""
+    repository.put("Sources/App/Page/Page.swift", swift("Page", CLEAN))
+    repository.branch()
+    status, output, error = repository.run("check", "develop")
+
+    assert status == 0, output + error
+
+    listed = subprocess.run(["git", "worktree", "list"], cwd=repository.folder, capture_output=True, text=True).stdout
+
+    assert len(listed.splitlines()) == 1, listed
+
+
+def refusal(repository):
+    """What cannot be judged ends with 2 and says why on standard error."""
+    repository.put("Sources/App/Page/Page.swift", swift("Page", CLEAN))
+    repository.branch()
+
+    for arguments in ([], ["check"], ["look", "develop"], ["check", "nowhere"]):
+        status, output, error = repository.run(*arguments)
+
+        assert status == 2 and not output and error and "Traceback" not in error, f"{arguments}: {status}\n{error}"
+
+    repository.put("lint.toml", "unknown = 1\n")
+    status, _, error = repository.run("check", "develop")
+
+    assert status == 2 and "lint.toml" in error, error
+
+
+for function in (
+    old_finding, finding_of_changed_file, finding_elsewhere, nested_configuration, new_configuration,
+    new_source_root, fixing, hook, leaving_no_worktree, refusal
+):
+    test(function)
+
+sys.exit(1 if failures else 0)

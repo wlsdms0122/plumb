@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Tells what plumb finds in the files that differ from where HEAD left <base>, committed or not, and what it finds
+anywhere else that it did not find there. With `fix` it first mends what can be mended in those files.
+
+usage: plumb-diff check <base>
+       plumb-diff fix <base>
+
+The exit status is that of plumb: 0 without errors, 1 with, and 2 where not everything was judged or written.
+"""
+
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+CONFIGURATION = "lint.toml"
+# A hook runs with variables that point git at an index and a folder of its own.
+ENVIRONMENT = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+
+
+class Refusal(Exception):
+    """plumb judged nothing, for the reason it holds."""
+
+
+def git(*arguments, folder):
+    return subprocess.run(
+        ["git", *arguments], cwd=folder, env=ENVIRONMENT, check=True, stdout=subprocess.PIPE, text=True
+    ).stdout
+
+
+def names(*arguments, folder):
+    return set(git(*arguments, "-z", folder=folder).split("\0")) - {""}
+
+
+def plumb(*arguments, folder):
+    result = subprocess.run(["plumb", *arguments], cwd=folder, env=ENVIRONMENT, capture_output=True, text=True)
+
+    # A refusal is all on standard error.
+    if not result.stdout:
+        raise Refusal(result.stderr)
+
+    return result.stdout
+
+
+def report(folder):
+    return json.loads(plumb("check", "--json", folder=folder))
+
+
+def configurations(folder):
+    pattern = f":(glob)**/{CONFIGURATION}"
+    listed = names("ls-files", "--cached", "--others", "--exclude-standard", pattern, folder=folder)
+
+    return {name for name in listed if (folder / name).is_file()}
+
+
+def report_at(commit, root):
+    """The report of the repository as `commit` has it, under the configurations it has now, or under those of `commit`
+    where the ones of now do not read there, as where one names a source root that is new."""
+    with tempfile.TemporaryDirectory() as parent:
+        folder = pathlib.Path(parent).resolve() / root.name
+        git("worktree", "add", "--quiet", "--detach", str(folder), commit, folder=root)
+
+        try:
+            for name in configurations(folder):
+                (folder / name).unlink()
+            for name in configurations(root):
+                if (folder / name).parent.is_dir():
+                    shutil.copy(root / name, folder / name)
+
+            try:
+                return report(folder)
+            except Refusal:
+                git("reset", "--quiet", "--hard", folder=folder)
+                git("clean", "--quiet", "--force", folder=folder)
+
+                return report(folder)
+        finally:
+            git("worktree", "remove", "--force", str(folder), folder=root)
+
+
+def fix(paths, folder):
+    """Mends the files at `paths`, and says whether all that was mended is written."""
+    lines = plumb("fix", "--", *paths, folder=folder).splitlines()
+    unwritten = [line for line in lines if ": unwritten: " in line]
+
+    for line in lines:
+        if line in unwritten or re.search(r": fixed$", line):
+            print(line)
+
+    return not unwritten
+
+
+def identity(diagnostic):
+    return diagnostic["rule"], diagnostic["place"], diagnostic["message"]
+
+
+def line(diagnostic):
+    place = ":".join(str(diagnostic[key]) for key in ("place", "line") if key in diagnostic)
+
+    return f"{place}: {diagnostic['severity']}: {diagnostic['message']} [{diagnostic['rule']}]"
+
+
+def main(verb, base):
+    root = pathlib.Path(git("rev-parse", "--show-toplevel", folder=".").rstrip("\n"))
+    fork = git("merge-base", base, "HEAD", folder=root).strip()
+    changed = names("diff", "--name-only", fork, folder=root)
+    changed |= names("ls-files", "--others", "--exclude-standard", folder=root)
+    files = sorted(name for name in changed if (root / name).is_file() and not (root / name).is_symlink())
+    is_written = fix(files, root) if verb == "fix" and files else True
+
+    now = report(root)
+    before = {identity(diagnostic) for diagnostic in report_at(fork, root)["diagnostics"]}
+    told = [
+        diagnostic for diagnostic in now["diagnostics"]
+        if diagnostic["place"] in changed or identity(diagnostic) not in before
+    ]
+
+    for diagnostic in told:
+        print(line(diagnostic))
+    for entry in now["unused"]:
+        print(f"{entry['configuration']}: unused: {entry.get('rule', 'ignored')} {entry['pattern']}")
+    for failure in now["unread"]:
+        print(f"{failure['place']}: unread: {failure['reason']}")
+
+    errors = sum(diagnostic["severity"] == "error" for diagnostic in told)
+    print(f"{len(changed)} files changed, {errors} errors, {len(told) - errors} warnings")
+
+    if now["unread"] or not is_written:
+        return 2
+
+    return 1 if errors or now["unused"] else 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3 or sys.argv[1] not in ("check", "fix"):
+        print(__doc__, file=sys.stderr)
+        sys.exit(2)
+    if not shutil.which("plumb"):
+        print("plumb-diff: there is no plumb on PATH", file=sys.stderr)
+        sys.exit(2)
+
+    try:
+        sys.exit(main(*sys.argv[1:]))
+    except Refusal as refusal:
+        print(refusal, end="", file=sys.stderr)
+        sys.exit(2)
+    except subprocess.CalledProcessError:
+        # git has said why on standard error.
+        sys.exit(2)
