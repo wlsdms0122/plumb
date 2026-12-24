@@ -22,7 +22,7 @@ The place of the subject decides, and not that of a finding. A rule about a grou
 
 ### What adds up
 
-Ignored files, source roots and exceptions are not settings, and none stands in place of another. All that any configuration [that is read](../PLUMB-18/SPEC.md#which-configurations-are-read) declares hold together.
+Ignored files, source roots, exceptions, custom rules and plugins are not settings, and none stands in place of another. All that any configuration [that is read](../PLUMB-18/SPEC.md#which-configurations-are-read) declares hold together.
 
 ### Where it ends
 

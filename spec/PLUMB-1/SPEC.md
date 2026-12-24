@@ -4,7 +4,7 @@ Status: accepted
 
 ## Summary
 
-plumb is an engine that reads a repository and judges it by rules, and a style is the rules it is given. This spec says what each of the two decides, what neither does, and what a report may depend on, so that where a new piece of work belongs is read off its role.
+plumb is an engine that reads a repository and judges it by rules, and a style is the rules it is given. This spec says what each of the two decides, what a repository and a caller add to them, what none of them does, and what a report may depend on, so that where a new piece of work belongs is read off its role.
 
 ## Motivation
 
@@ -18,14 +18,15 @@ A wish for one more check can be met in many places: in the engine, in a style, 
 |---|---|
 | the engine | what a rule is, how a repository is read, how a repository says its own part, how findings are told and how a fix is written |
 | a style | which rules there are, what each says, how much it weighs, and which languages are read |
-| a repository | which of its files are passed over, where its source roots are, the values of a rule where it needs them or the repository sets its own, and where a rule does not hold in it and why |
-| the caller | what is done about a report |
+| a repository | which of its files are passed over, where its source roots are, the values of a rule where it needs them or the repository sets its own, where a rule does not hold in it and why, [rules on its lines](../PLUMB-19/SPEC.md) that only it has, and which plugins it is judged with |
+| a [plugin](../PLUMB-20/SPEC.md) | rules beside those of the style, as a style decides its own |
+| the caller | which plugins are handed over, and what is done about a report |
 
 The engine names no language, no rule and no style. What one language is and how it is read is a language's to say ([PLUMB-9](../PLUMB-9/SPEC.md)).
 
 ### What a report depends on
 
-A report is a function of what the repository holds, the style, and the paths and options of the command. Nothing else reaches it: no network, no clock, no environment, no build, and no result of an earlier run. The same files with the same bytes give the same report on every machine. Which files a repository has on a machine, and with which bytes, is [git's to say](../PLUMB-6/SPEC.md#the-working-tree).
+A report is a function of what the repository holds, the style, the plugins the command is handed, and its paths and options. Nothing else reaches it: no network, no clock, no environment, no build, and no result of an earlier run. The same files with the same bytes give the same report on every machine. Which files a repository has on a machine, and with which bytes, is [git's to say](../PLUMB-6/SPEC.md#the-working-tree).
 
 ### What is neither's
 
@@ -38,7 +39,7 @@ A report is a function of what the repository holds, the style, and the paths an
 
 A sentence that has one right text, such as whether a list ends with a comma, is a style's like any other. A formatter decides the whole text of a file at once, and a rule decides one sentence of it.
 
-Whoever knows a format of their own lays rules for it on the engine ([PLUMB-17](../PLUMB-17/SPEC.md)).
+Whoever knows a format of their own lays rules for it on the engine, in a style ([PLUMB-17](../PLUMB-17/SPEC.md)) or in a plugin ([PLUMB-20](../PLUMB-20/SPEC.md)).
 
 ## Interactions
 

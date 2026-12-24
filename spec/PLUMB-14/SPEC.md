@@ -19,18 +19,18 @@ A report with nothing in it is what a sound repository gives, and also what a ru
 | diagnostics | each finding that is not hidden, with its rule and severity |
 | unused | what a configuration says that nothing in the repository answers to: each [exception that hides nothing](../PLUMB-13/SPEC.md#one-that-hides-nothing) and each [ignored pattern that matches no file](../PLUMB-18/SPEC.md#one-that-matches-nothing) |
 | unread | each thing that [could not be read](../PLUMB-6/SPEC.md#what-is-unread) and why, once for each place and reason |
-| unrooted | each [source file in no source root](../PLUMB-10/SPEC.md#what-stands-outside) |
+| unrooted | each [source file in no source root](../PLUMB-10/SPEC.md#what-stands-outside), of a language of the style or of a [plugin](../PLUMB-20/SPEC.md#judge) |
 | ignored | how many files are [ignored](../PLUMB-18/SPEC.md) |
 | rules | what each rule judged, below |
 
 ### What each rule judged
 
-For every rule of the style:
+For every rule of [the run](../PLUMB-17/SPEC.md#the-rules-of-a-run):
 
 | count | what it counts |
 |---|---|
-| read | the subjects of its kind that were read |
-| judged | those of them it was handed, the rest standing where it is disabled or has no values |
+| read | the subjects it is about that were read |
+| judged | those of them it was handed, the rest standing where it is disabled or has no values, or having no text for a [custom rule](../PLUMB-19/SPEC.md#what-it-judges) to look at |
 | hidden | its findings that an exception hid |
 
 ### Order

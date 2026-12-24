@@ -59,7 +59,7 @@ A file whose path is not UTF-8 is unread, at the innermost folder above it whose
 
 What is unread takes nothing else with it: every subject that [can be read without it](../PLUMB-8/SPEC.md#when-part-of-one-is-unread) is judged.
 
-The working tree is the exception, since the configuration is in it: a repository whose files git does not list is refused.
+For the working tree this is not so, since the configuration is in it: a repository whose files git does not list is refused.
 
 ## Interactions
 

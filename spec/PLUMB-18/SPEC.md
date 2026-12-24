@@ -30,7 +30,7 @@ Configurations are read from the root down. The one in a folder is read unless a
 
 Whether a configuration is read is decided by those above it alone. One that ignores itself is read and holds, and its file is then ignored like any other.
 
-Below a configuration that is [refused](../PLUMB-11/SPEC.md#what-is-refused) none is read, since which of them it ignores is not known. Whether a pattern of source roots matches a folder is asked last, when every configuration has been read and none is refused.
+Below a configuration that is [refused](../PLUMB-11/SPEC.md#what-is-refused) none is read, since which of them it ignores is not known.
 
 Nothing brings back a file that a configuration ignores.
 

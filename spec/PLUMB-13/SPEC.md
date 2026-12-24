@@ -18,7 +18,7 @@ An exception is a table of these, in the array `exceptions` of a [configuration]
 
 | key | value | |
 |---|---|---|
-| `rule` | the name of a rule of the style | required |
+| `rule` | the name of a rule | required |
 | `path` | the place or places it is about, a `pattern` below | required |
 | `text` | the text of a line, without the [white space](../PLUMB-7/SPEC.md#characters) at its two ends. Refused beside a content's place, since only a file has lines to be asked for | optional |
 | `reason` | why the rule does not hold there, with something in it other than white space | required |

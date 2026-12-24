@@ -23,7 +23,7 @@ A subject is a type that conforms to `Subject`.
 
 A subject is read from contents, from other subjects, and from the source roots and the languages, which the repository is made with. It says what is there and not whether it is right. The set of kinds is open.
 
-A kind of subject is read when a rule of the style takes it, once for a repository, whatever the configuration says. Every rule that takes it is handed the same subjects.
+A kind of subject is read when a rule of the style or a [custom rule](../PLUMB-19/SPEC.md) takes it, once for a repository, whatever the configuration says. Every rule that takes it is handed the same subjects, a custom rule those of them it is about.
 
 ### When part of one is unread
 

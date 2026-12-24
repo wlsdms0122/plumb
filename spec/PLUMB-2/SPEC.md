@@ -14,11 +14,11 @@ A check that opens files itself can be tried only on a disk, and what it looked 
 
 ### One kind
 
-There is one kind of rule. It takes one kind of [subject](../PLUMB-8/SPEC.md) and is handed each subject of that kind, one at a time. Whether it is about text, syntax, a folder or a relation is said by the subject it takes and by nothing else.
+There is one kind of rule. It takes one kind of [subject](../PLUMB-8/SPEC.md) and is handed each subject of that kind that it is about, one at a time. A rule that is a type is about all of them. Whether it is about text, syntax, a folder or a relation is said by the subject it takes and by nothing else.
 
 ### What a rule is made of
 
-A rule is a type that conforms to `Rule`.
+A rule of a style is a type that conforms to `Rule`. A [custom rule](../PLUMB-19/SPEC.md) is written in a configuration, and a [plugin](../PLUMB-20/SPEC.md) says what its rules are. Each of them has the parts below, given in its own way.
 
 | part | what it is |
 |---|---|
@@ -66,6 +66,8 @@ A rule says one sentence. Two things are two rules where a style could give up o
 | fix | the edits that make it true, where the rule has them ([PLUMB-15](../PLUMB-15/SPEC.md)) |
 
 A finding does not carry the rule's name or its severity. The engine writes them beside it, from the description.
+
+The place of a finding is spelled as a place is, and one that is a path is in the working tree. Its line is one the file there has. A finding that is not so is a fault of whoever wrote the rule, and the command is refused.
 
 A finding may stand at another place than its subject: a rule about a group of folders points at the line in the file where one of them depends on another.
 
