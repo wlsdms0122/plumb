@@ -12,6 +12,23 @@ import tempfile
 
 TOOL = pathlib.Path(__file__).resolve().parent.parent / "tool/plumb-diff"
 CONFIGURATION = 'source_roots = ["Sources/*"]\n'
+PLUGIN = '''#!/usr/bin/env python3
+"""Finds each text file that begins with `later `, and takes that out."""
+import json
+import sys
+
+question = json.load(sys.stdin)
+rule = {"name": "later", "sentence": "", "reason": "", "severity": "error", "values": [], "examples": []}
+answer = {"name": "later", "rules": [rule]}
+if question["question"] == "judge":
+    fix = {"edits": [{"start": 0, "end": 6, "text": ""}]}
+    findings = [
+        {"place": path, "line": 1, "message": "it is late", "fix": fix | {"path": path}}
+        for path, text in question["files"].items() if path.endswith(".txt") and text.startswith("later ")
+    ]
+    answer = {"unrooted": [], "rules": [{"rule": "later", "read": 1, "judged": 1, "findings": findings, "unread": []}]}
+json.dump(answer | {"version": 1}, sys.stdout)
+'''
 failures = []
 
 
@@ -33,6 +50,13 @@ class Repository:
     def commit(self):
         self.git("add", "--all")
         self.git("commit", "--quiet", "-m", "commit")
+
+    def plugin(self):
+        """Puts a plugin beside the repository, which asks for it."""
+        path = self.folder.parent / "later"
+        path.write_text(PLUGIN)
+        path.chmod(0o755)
+        self.put("plumb.toml", CONFIGURATION + 'plugins = ["later"]\n')
 
     def branch(self):
         self.commit()
@@ -165,6 +189,36 @@ def fixing(repository):
     assert ";" in (repository.folder / "Sources/App/Page/Page.swift").read_text()
 
 
+def plugin(repository):
+    """A plugin judges both states, by its path from the folder the command is run in."""
+    repository.plugin()
+    repository.put("old.txt", "later one")
+    repository.put("Sources/App/Page/Page.swift", swift("Page", CLEAN))
+    repository.branch()
+    repository.put("new.txt", "later two")
+
+    without = repository.run("check", "develop")
+    status, output, error = repository.run("check", "--plugin", "../../later", "develop", folder="Sources")
+
+    assert without[0] == 2 and "`later` is not handed over" in without[2], without
+    assert status == 1 and "new.txt:1: error: it is late [later]" in output and "old.txt" not in output, output + error
+
+
+def plugin_fixing(repository):
+    """`fix` applies what a plugin mends in the files that changed."""
+    repository.plugin()
+    repository.put("old.txt", "later one")
+    repository.put("Sources/App/Page/Page.swift", swift("Page", CLEAN))
+    repository.branch()
+    repository.put("new.txt", "later two")
+
+    status, output, error = repository.run("fix", "develop", "--plugin", repository.folder.parent / "later")
+
+    assert status == 0 and "new.txt: fixed" in output, output + error
+    assert (repository.folder / "new.txt").read_text() == "two"
+    assert (repository.folder / "old.txt").read_text() == "later one"
+
+
 def hook(repository):
     """What git tells a hook of its own index and folder does not reach it."""
     repository.put("Sources/App/Page/Page.swift", swift("Page", WRONG))
@@ -192,7 +246,10 @@ def refusal(repository):
     repository.put("Sources/App/Page/Page.swift", swift("Page", CLEAN))
     repository.branch()
 
-    for arguments in ([], ["check"], ["look", "develop"], ["check", "nowhere"]):
+    for arguments in (
+        [], ["check"], ["look", "develop"], ["check", "nowhere"],
+        ["check", "develop", "--plugin"], ["check", "develop", "--plugin", "nowhere"]
+    ):
         status, output, error = repository.run(*arguments)
 
         assert status == 2 and not output and error and "Traceback" not in error, f"{arguments}: {status}\n{error}"
@@ -205,7 +262,7 @@ def refusal(repository):
 
 for function in (
     old_finding, finding_of_changed_file, finding_elsewhere, nested_configuration, new_configuration,
-    new_source_root, fixing, hook, leaving_no_worktree, refusal
+    new_source_root, fixing, plugin, plugin_fixing, hook, leaving_no_worktree, refusal
 ):
     test(function)
 

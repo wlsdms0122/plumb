@@ -2,8 +2,8 @@
 """Tells what plumb finds in the files that differ from where HEAD left <base>, committed or not, and what it finds
 anywhere else that it did not find there. With `fix` it first mends what can be mended in those files.
 
-usage: plumb-diff check <base>
-       plumb-diff fix <base>
+usage: plumb-diff check <base> [--plugin <program>]...
+       plumb-diff fix <base> [--plugin <program>]...
 
 The exit status is that of plumb: 0 without errors, 1 with, and 2 where not everything was judged or written.
 """
@@ -46,8 +46,8 @@ def plumb(*arguments, folder):
     return result.stdout
 
 
-def report(folder):
-    return json.loads(plumb("check", "--json", folder=folder))
+def report(folder, plugins):
+    return json.loads(plumb("check", "--json", *plugins, folder=folder))
 
 
 def configurations(folder):
@@ -57,7 +57,7 @@ def configurations(folder):
     return {name for name in listed if (folder / name).is_file()}
 
 
-def report_at(commit, root):
+def report_at(commit, root, plugins):
     """The report of the repository as `commit` has it, under the configurations it has now, or under those of `commit`
     where the ones of now do not read there, as where one names a source root that is new."""
     with tempfile.TemporaryDirectory() as parent:
@@ -72,19 +72,19 @@ def report_at(commit, root):
                     shutil.copy(root / name, folder / name)
 
             try:
-                return report(folder)
+                return report(folder, plugins)
             except Refusal:
                 git("reset", "--quiet", "--hard", folder=folder)
                 git("clean", "--quiet", "--force", folder=folder)
 
-                return report(folder)
+                return report(folder, plugins)
         finally:
             git("worktree", "remove", "--force", str(folder), folder=root)
 
 
-def fix(paths, folder):
+def fix(paths, folder, plugins):
     """Mends the files at `paths`, and says whether all that was mended is written."""
-    lines = plumb("fix", "--", *paths, folder=folder).splitlines()
+    lines = plumb("fix", *plugins, "--", *paths, folder=folder).splitlines()
     unwritten = [line for line in lines if ": unwritten: " in line]
 
     for line in lines:
@@ -104,16 +104,31 @@ def line(diagnostic):
     return f"{place}: {diagnostic['severity']}: {diagnostic['message']} [{diagnostic['rule']}]"
 
 
-def main(verb, base):
+def options(words):
+    """The words that are no option, and the plugins as plumb takes them: by a path that holds in any folder."""
+    rest, plugins = [], []
+    words = iter(words)
+    for word in words:
+        if word == "--plugin":
+            program = next(words, None)
+            # Where nothing follows it, plumb says so.
+            plugins += [word, os.path.join(os.getcwd(), program)] if program else [word]
+        else:
+            rest.append(word)
+
+    return rest, plugins
+
+
+def main(verb, base, plugins):
     root = pathlib.Path(git("rev-parse", "--show-toplevel", folder=".").rstrip("\n"))
     fork = git("merge-base", base, "HEAD", folder=root).strip()
     changed = names("diff", "--name-only", fork, folder=root)
     changed |= names("ls-files", "--others", "--exclude-standard", folder=root)
     files = sorted(name for name in changed if (root / name).is_file() and not (root / name).is_symlink())
-    is_written = fix(files, root) if verb == "fix" and files else True
+    is_written = fix(files, root, plugins) if verb == "fix" and files else True
 
-    now = report(root)
-    before = {identity(diagnostic) for diagnostic in report_at(fork, root)["diagnostics"]}
+    now = report(root, plugins)
+    before = {identity(diagnostic) for diagnostic in report_at(fork, root, plugins)["diagnostics"]}
     told = [
         diagnostic for diagnostic in now["diagnostics"]
         if diagnostic["place"] in changed or identity(diagnostic) not in before
@@ -136,7 +151,8 @@ def main(verb, base):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("check", "fix"):
+    words, plugins = options(sys.argv[1:])
+    if len(words) != 2 or words[0] not in ("check", "fix"):
         print(__doc__, file=sys.stderr)
         sys.exit(2)
     if not shutil.which("plumb"):
@@ -144,7 +160,7 @@ if __name__ == "__main__":
         sys.exit(2)
 
     try:
-        sys.exit(main(*sys.argv[1:]))
+        sys.exit(main(*words, plugins))
     except Refusal as refusal:
         print(refusal, end="", file=sys.stderr)
         sys.exit(2)
