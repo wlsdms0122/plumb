@@ -51,6 +51,13 @@ extension Style {
             HeaderAuthor.self,
             ToolSignature.self,
             ImportOrder.self,
+            Abbreviation.self,
+            SingleLetter.self,
+            NameCase.self,
+            TypePlural.self,
+            KeywordEscape.self,
+            ErrorCaseVerb.self,
+            ErrorCaseDomain.self,
             TrailingComma.self,
             CommentLength.self,
             SpecificationCitation.self
