@@ -1,0 +1,133 @@
+//
+//  StyleTests.swift
+//  LintStyleTests
+//
+//  Created by JSilver on 12/24/26.
+//
+
+import Foundation
+import Lint
+import LintStyle
+import LintTestSupport
+import Testing
+
+@Suite("Style.jsilver")
+struct StyleTests {
+    // MARK: - Property
+    // MARK: - Initializer
+    // MARK: - Lifecycle
+    // MARK: - Test
+    @Test("The examples of every rule hold", arguments: Style.jsilver.rules.map { $0.description.name })
+    func holdsExamples(name: RuleName) throws {
+        // Given
+        let sut = try ExampleVerifier(style: .jsilver)
+        
+        // When
+        let failures = sut.failures().filter { $0.rule == name }
+        
+        // Then
+        #expect(failures.isEmpty)
+    }
+    
+    @Test("Rules on what languages share hold a language the style has never met")
+    func judgesAnotherLanguage() throws {
+        // Given
+        let style = Style(languages: [ToyLanguage()], rules: Style.jsilver.rules)
+        let files: [Path: String] = [
+            "lint.toml": "source_roots = [\"Sources/*\"]",
+            "Sources/App/Format/Format.toy": "type Format\nuse Page",
+            "Sources/App/Page/Page.toy": "type Page\n# 1\n# 2\n# 3\n# 4\n# 5\n# 6\nuse Format",
+            "Sources/App/Page/Leaf/Leaf.toy": "type Leaf"
+        ]
+        let sut = try Linter(style: style)
+        
+        // When
+        let report = try sut.report(on: ContentSet([
+            WorkingTree(files: files.map { File(path: $0.key, text: $0.value) })
+        ]))
+        
+        // Then
+        #expect(report.diagnostics.map { "\($0.location) \($0.rule)" } == [
+            "Sources/App/Format/Format.toy:2 sibling-cycle",
+            "Sources/App/Page/Leaf folder-kind",
+            "Sources/App/Page/Page.toy:2 comment-length",
+            "Sources/App/Page/Page.toy:8 sibling-cycle"
+        ])
+    }
+    
+    @Test("A file that is not text is passed over")
+    func passesOverBytes() throws {
+        // Given
+        let configuration = """
+            source_roots = ["Sources/*"]
+
+            [rules.specification-citation]
+            prefix = "APP"
+            folders = []
+            """
+        let sut = try Linter(style: .jsilver)
+        
+        // When
+        let report = try sut.report(on: ContentSet([WorkingTree(files: [
+            File(path: "lint.toml", text: configuration),
+            File(path: "Sources/App/Page/Page.swift", text: "struct Page {}"),
+            File(path: "Sources/App/Page/image.png", bytes: Data("APP-1".utf8) + Data([0xFF]))
+        ])]))
+        
+        // Then
+        #expect(report.diagnostics.isEmpty)
+        #expect(report.unread.isEmpty)
+        #expect(report.judgements.first { $0.rule == "specification-citation" }?.judged == 3)
+    }
+    
+    @Test("A rule on a group of folders is set where the group is")
+    func setsGroupWhereItIs() throws {
+        // Given
+        let files: [Path: String] = [
+            "lint.toml": "source_roots = [\"Sources/*\"]",
+            "Sources/App/Format/lint.toml": "rules.sibling-cycle = { off = \"It is a test.\" }",
+            "Sources/App/Format/Format/Format.swift": "struct Format { let page: Page }",
+            "Sources/App/Format/Field/Field.swift": "struct Field { let width: Width }",
+            "Sources/App/Format/Width/Width.swift": "struct Width { let field: Field }",
+            "Sources/App/Page/Page.swift": "struct Page { let format: Format }"
+        ]
+        let sut = try Linter(style: .jsilver)
+        
+        // When
+        let report = try sut.report(on: ContentSet([
+            WorkingTree(files: files.map { File(path: $0.key, text: $0.value) })
+        ]))
+        
+        // Then
+        #expect(report.diagnostics.map { "\($0.location) \($0.rule)" } == [
+            "Sources/App/Format/Format/Format.swift:1 sibling-cycle",
+            "Sources/App/Page/Page.swift:1 sibling-cycle"
+        ])
+    }
+    
+    @Test("A source that is ignored is not read, broken or not")
+    func ignoresBroken() throws {
+        // Given
+        let files: [Path: String] = [
+            "lint.toml": "ignored = [\"fixture/**\"]",
+            "fixture/lint.toml": "this is no TOML",
+            "fixture/Broken.swift": "struct {",
+            "Page.swift": "let pages = [1,]"
+        ]
+        let sut = try Linter(style: .jsilver)
+        
+        // When
+        let report = try sut.report(on: ContentSet([
+            WorkingTree(files: files.map { File(path: $0.key, text: $0.value) })
+        ]))
+        
+        // Then
+        #expect(report.unread.isEmpty)
+        #expect(report.ignored == 2)
+        #expect(report.unrooted == ["Page.swift"])
+        #expect(report.diagnostics.map { "\($0.location) \($0.rule)" } == ["Page.swift:1 trailing-comma"])
+    }
+    
+    // MARK: - Public
+    // MARK: - Private
+}

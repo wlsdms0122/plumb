@@ -1,0 +1,460 @@
+//
+//  LinterTests.swift
+//  LintTests
+//
+//  Created by JSilver on 12/24/26.
+//
+
+import Foundation
+@testable import Lint
+import LintTestSupport
+import Testing
+
+@Suite("Linter")
+struct LinterTests {
+    /// Gives a fix that is none, of the kind its value names.
+    private struct Stray: Rule {
+        enum Kind: String, Codable {
+            case none
+            case otherFile
+            case tooFar
+            case halfCharacter
+            case touching
+        }
+        
+        static let description = RuleDescription(
+            name: "stray",
+            sentence: "",
+            reason: "",
+            severity: .error,
+            examples: []
+        )
+        static let standard: Stray? = nil
+        
+        let kind: Kind
+        
+        func findings(in file: File) -> [Finding] {
+            let edits: [TextEdit] = switch kind {
+            case .none: []
+            case .otherFile: [edit(1 ..< 2, at: "lint.toml")]
+            case .tooFar: [edit(2 ..< 5, at: file.path)]
+            case .halfCharacter: [edit(0 ..< 1, at: file.path)]
+            case .touching: [edit(0 ..< 2, at: file.path), edit(2 ..< 2, at: file.path)]
+            }
+            
+            return file.path == "a.txt" ? [Finding(Location(file.path, line: 1), "", fix: Fix(edits))] : []
+        }
+        
+        private func edit(_ range: Range<Int>, at path: Path) -> TextEdit {
+            TextEdit(path: path, range: range, replacement: "")
+        }
+    }
+    
+    /// Gives a fix for what is gathered from several files.
+    private struct Gathered: Rule {
+        static let description = RuleDescription(
+            name: "gathered",
+            sentence: "",
+            reason: "",
+            severity: .error,
+            examples: []
+        )
+        static let standard: Gathered? = Gathered()
+        
+        func findings(in folder: Folder) -> [Finding] {
+            folder.files.map { path in
+                Finding(Location(path), "", fix: Fix([TextEdit(path: path, range: 0 ..< 1, replacement: "")]))
+            }
+        }
+    }
+    
+    /// Finds one place several times, each time with another fix.
+    private struct Several: Rule {
+        static let description = RuleDescription(
+            name: "several",
+            sentence: "",
+            reason: "",
+            severity: .error,
+            examples: []
+        )
+        static let standard: Several? = Several()
+        
+        func findings(in file: File) -> [Finding] {
+            [(2 ..< 2, "é"), (2 ..< 2, "z"), (1 ..< 2, ""), nil, (1 ..< 1, "")].map { edit in
+                Finding(Location(file.path), "", fix: edit.map { range, text in
+                    Fix([TextEdit(path: file.path, range: range, replacement: text)])
+                })
+            }
+        }
+    }
+    
+    // MARK: - Property
+    private let style = Style(languages: [ToyLanguage()], rules: [WordBan.self, CommitTitle.self, FolderBan.self])
+    private let log = CommitLog(titles: ["1a": "short", "2b": "much longer than it should be"])
+    
+    // MARK: - Initializer
+    // MARK: - Lifecycle
+    // MARK: - Test
+    @Test("Rules on files and rules on what is no file are held in one report")
+    func judgesEveryContent() throws {
+        // Given
+        let contents = contents([
+            "lint.toml": "source_roots = [\"Sources/*\"]",
+            "Sources/App/Page.toy": "good\n  bad one\nbad two"
+        ])
+        let sut = try Linter(style: style)
+        
+        // When
+        let report = try sut.report(on: contents)
+        
+        // Then
+        #expect(report.diagnostics.map(\.location.description) == [
+            "Sources/App/Page.toy:2", "Sources/App/Page.toy:3", "commit:2b"
+        ])
+        #expect(report.diagnostics.map(\.severity) == [.error, .error, .warning])
+        #expect(report.judgements == [
+            Judgement(rule: "commit-title", read: 2, judged: 2, hidden: 0),
+            Judgement(rule: "folder-ban", read: 3, judged: 0, hidden: 0),
+            Judgement(rule: "word-ban", read: 2, judged: 2, hidden: 0)
+        ])
+        #expect(report.unread.isEmpty)
+        #expect(report.hasErrors)
+    }
+    
+    @Test("A content that cannot be read is told by its place, and the rest is judged")
+    func judgesTheRest() throws {
+        // Given
+        let contents = ContentSet([WorkingTree(files: [File(path: "a.txt", text: "bad")])])
+        let sut = try Linter(style: style)
+        
+        // When
+        let report = try sut.report(on: contents)
+        
+        // Then
+        #expect(report.unread.map(\.description) == ["commit:: the repository was given no CommitLog"])
+        #expect(report.diagnostics.map(\.rule) == ["word-ban"])
+    }
+    
+    @Test("A repository without a working tree is refused")
+    func refusesWithoutTree() throws {
+        // Given
+        let sut = try Linter(style: style)
+        
+        // When
+        let error = #expect(throws: ReadFailure.self) { try sut.report(on: ContentSet([log])) }
+        
+        // Then
+        #expect(error?.place == .path(.root))
+    }
+    
+    @Test("A setting holds in its folder and below, and the others are judged as the folder above has it")
+    func judgesByFolder() throws {
+        // Given
+        let contents = contents([
+            "lint.toml": "rules.word-ban = { word = \"one\" }",
+            "a/lint.toml": "rules.word-ban = { word = \"two\" }",
+            "a/b/lint.toml": "rules.commit-title = \"standard\"",
+            "a/b/c/lint.toml": "rules.word-ban = \"standard\"",
+            "text.txt": "one\ntwo\nbad",
+            "a/text.txt": "one\ntwo\nbad",
+            "a/b/text.txt": "one\ntwo\nbad",
+            "a/b/c/text.txt": "one\ntwo\nbad"
+        ])
+        let sut = try Linter(style: style)
+        
+        // When
+        let report = try sut.report(on: contents)
+        
+        // Then
+        let places = report.diagnostics.filter { $0.rule == "word-ban" && $0.location.description.contains("text") }
+        #expect(places.map(\.location.description) == [
+            "a/b/c/text.txt:3", "a/b/text.txt:2", "a/text.txt:2", "text.txt:1"
+        ])
+    }
+    
+    @Test("What is off above can be on below, and the other way round")
+    func turnsOnAndOff() throws {
+        // Given
+        let contents = contents([
+            "lint.toml": "rules.word-ban = { off = \"It is old.\" }",
+            "a/lint.toml": "rules.word-ban = \"standard\"",
+            "a/b/lint.toml": "rules.word-ban = { off = \"It is old.\" }",
+            "text.txt": "bad",
+            "a/text.txt": "bad",
+            "a/b/text.txt": "bad"
+        ])
+        let sut = try Linter(style: style)
+        
+        // When
+        let report = try sut.report(on: contents)
+        
+        // Then
+        #expect(report.diagnostics.filter { $0.rule == "word-ban" }.map(\.location.description) == ["a/text.txt:1"])
+        #expect(report.judgements.last == Judgement(rule: "word-ban", read: 6, judged: 2, hidden: 0))
+    }
+    
+    @Test("A rule that has values in one folder alone is judged there and counts what is there")
+    func judgesWhereValuesAre() throws {
+        // Given
+        let contents = contents([
+            "a/lint.toml": "[rules.folder-ban]\nfolders = [\"b\"]\nnames = {}",
+            "a/b/text.txt": "",
+            "b/text.txt": ""
+        ])
+        let sut = try Linter(style: style)
+        
+        // When
+        let report = try sut.report(on: contents)
+        
+        // Then
+        #expect(report.diagnostics.filter { $0.rule == "folder-ban" }.map(\.location.description) == ["a/b"])
+        #expect(report.judgements[1] == Judgement(rule: "folder-ban", read: 4, judged: 2, hidden: 0))
+    }
+    
+    @Test("What is no file is judged as the configuration at the root has it")
+    func judgesContentByRoot() throws {
+        // Given
+        let contents = contents([
+            "lint.toml": "rules.commit-title = { limit = 100 }",
+            "a/lint.toml": "rules.commit-title = { limit = 1 }"
+        ])
+        let sut = try Linter(style: style)
+        
+        // When
+        let report = try sut.report(on: contents)
+        
+        // Then
+        #expect(report.diagnostics.isEmpty)
+        #expect(report.judgements.first == Judgement(rule: "commit-title", read: 2, judged: 2, hidden: 0))
+    }
+    
+    @Test("An exclusion hides what it matches from its own folder, by place or by the text of the line")
+    func hidesExcluded() throws {
+        // Given
+        let contents = contents([
+            "lint.toml": """
+                [[exclusions]]
+                rule = "commit-title"
+                path = "commit:2b"
+                reason = "It is pushed."
+                """,
+            "a/lint.toml": """
+                [[exclusions]]
+                rule = "word-ban"
+                path = "**/*.txt"
+                text = "bad one"
+                reason = "It is old."
+
+                [[exclusions]]
+                rule = "word-ban"
+                path = "b/text.txt"
+                reason = "It is old too."
+                """,
+            "text.txt": "bad one",
+            "a/b/text.txt": "\t bad one \r\nbad two",
+            "a/text.txt": "bad one\nbad two"
+        ])
+        let sut = try Linter(style: style)
+        
+        // When
+        let report = try sut.report(on: contents)
+        
+        // Then
+        let places = report.diagnostics.map(\.location.description).filter { !$0.contains("lint.toml") }
+        #expect(places == ["a/text.txt:2", "text.txt:1"])
+        #expect(report.judgements.map(\.hidden) == [1, 0, 3])
+        #expect(report.unused.isEmpty)
+    }
+    
+    @Test("The text of a line is what is between its spaces, tabs and carriage returns, and nothing else is left out")
+    func readsLineText() throws {
+        // Given
+        let contents = contents([
+            "lint.toml": """
+                [[exclusions]]
+                rule = "word-ban"
+                path = "*.txt"
+                text = "a bad"
+                reason = "It is old."
+                """,
+            "a.txt": " \ta bad\t\r",
+            "b.txt": "\u{A0}a bad"
+        ])
+        let sut = try Linter(style: style)
+        
+        // When
+        let report = try sut.report(on: contents)
+        
+        // Then
+        #expect(report.diagnostics.filter { $0.rule == "word-ban" }.map(\.location.description) == [
+            "b.txt:1", "lint.toml:4"
+        ])
+    }
+    
+    @Test("What a configuration says and nothing answers to is unused, in the order it is written")
+    func tellsUnused() throws {
+        // Given
+        let exclusion = "rule = \"word-ban\"\nreason = \"It is old.\"\npath ="
+        let contents = contents([
+            "lint.toml": "[[exclusions]]\n\(exclusion) \"b.txt\"",
+            "a/lint.toml": """
+                ignored = ["*.log", "a/text.txt", "good.txt", "good.*"]
+
+                [[exclusions]]
+                \(exclusion) "text.txt"
+                text = "bad three"
+
+                [[exclusions]]
+                \(exclusion) "text.txt"
+
+                [[exclusions]]
+                \(exclusion) "*.txt"
+
+                [[exclusions]]
+                \(exclusion) "good.txt"
+                """,
+            "text.txt": "good",
+            "a/text.txt": "bad",
+            "a/good.txt": "bad"
+        ])
+        let sut = try Linter(style: style)
+        
+        // When
+        let report = try sut.report(on: contents)
+        
+        // Then
+        #expect(report.unused.map { "\($0.configuration) \($0.rule?.text ?? "ignored") \($0.pattern)" } == [
+            "a/lint.toml ignored *.log",
+            "a/lint.toml ignored a/text.txt",
+            "a/lint.toml word-ban text.txt",
+            "a/lint.toml word-ban good.txt",
+            "lint.toml word-ban b.txt"
+        ])
+        #expect(report.unused.map(\.text) == [nil, nil, "bad three", nil, nil])
+        #expect(report.hasErrors)
+    }
+    
+    @Test("An exclusion is not called unused while something its rule asked for is unread")
+    func waitsForUnread() throws {
+        // Given
+        let text = """
+            [[exclusions]]
+            rule = "commit-title"
+            path = "commit:9z"
+            reason = "It is pushed."
+
+            [[exclusions]]
+            rule = "word-ban"
+            path = "gone.txt"
+            reason = "It is old."
+            """
+        let contents = ContentSet([WorkingTree(files: [File(path: "lint.toml", text: text)])])
+        let sut = try Linter(style: style)
+        
+        // When
+        let report = try sut.report(on: contents)
+        
+        // Then
+        #expect(report.unread.count == 1)
+        #expect(report.unused.map(\.rule) == ["word-ban"])
+    }
+    
+    @Test("A source file in no source root is judged and told of, and an ignored one is not there")
+    func tellsUnrooted() throws {
+        // Given
+        let contents = contents([
+            "lint.toml": "source_roots = [\"Sources/*\"]\nignored = [\"Old/**\"]",
+            "Sources/App/Page.toy": "good",
+            "Package.toy": "bad",
+            "Old/broken.toy": "bad",
+            "README.md": "good"
+        ])
+        let sut = try Linter(style: style)
+        
+        // When
+        let report = try sut.report(on: contents)
+        
+        // Then
+        #expect(report.unrooted == ["Package.toy"])
+        #expect(report.diagnostics.filter { $0.rule == "word-ban" }.map(\.location.description) == ["Package.toy:1"])
+        #expect(report.ignored == 1)
+        #expect(report.judgements.last?.read == 4)
+    }
+    
+    @Test("A fix that is none is refused, and with it the run", arguments: [
+        ("none", "it has no edits"),
+        ("otherFile", "it edits lint.toml and not the file it is about"),
+        ("tooFar", "it edits what the file does not have"),
+        ("halfCharacter", "it edits what the file does not have"),
+        ("touching", "two of its edits touch")
+    ])
+    func refusesInvalidFix(kind: String, reason: String) throws {
+        // Given
+        let contents = contents(["a.txt": "éa", "lint.toml": "rules.stray = { kind = \"\(kind)\" }"])
+        let sut = try Linter(style: Style(languages: [], rules: [Stray.self]))
+        
+        // When
+        let error = #expect(throws: (any Error).self) { try sut.report(on: contents) }
+        
+        // Then
+        #expect(error.map { "\($0)" } == "the fix of `stray` at a.txt:1 is none: \(reason)")
+    }
+    
+    @Test("What is gathered from several files has no fix")
+    func refusesFixOfGathered() throws {
+        // Given
+        let contents = contents(["a/a.txt": "text"])
+        let sut = try Linter(style: Style(languages: [], rules: [Gathered.self]))
+        
+        // When
+        let error = #expect(throws: (any Error).self) { try sut.report(on: contents) }
+        
+        // Then
+        let expected = "the fix of `gathered` at a/a.txt is none: it edits a/a.txt and not the file it is about"
+        #expect(error.map { "\($0)" } == expected)
+    }
+    
+    @Test("What is found at one place in one word is in the order of the fixes, without one first")
+    func ordersByFix() throws {
+        // Given
+        let contents = contents(["a.txt": "text"])
+        let sut = try Linter(style: Style(languages: [], rules: [Several.self]))
+        
+        // When
+        let report = try sut.report(on: contents)
+        
+        // Then
+        let edits = report.diagnostics.map { $0.fix?.edits.first }
+        #expect(edits.map { $0?.range } == [nil, 1 ..< 1, 1 ..< 2, 2 ..< 2, 2 ..< 2])
+        #expect(edits.map { $0?.replacement } == [nil, "", "", "z", "é"])
+    }
+    
+    @Test("Paths narrow what stands at a place and nothing else")
+    func narrows() throws {
+        // Given
+        let contents = ContentSet([log, WorkingTree(files: [
+            File(path: "a/lint.toml", text: "ignored = [\"*.log\"]"),
+            File(path: "a/text.toy", text: "bad"),
+            File(path: "ab/lint.toml", text: "ignored = [\"*.log\"]"),
+            File(path: "ab/text.toy", text: "bad")
+        ])])
+        let sut = try Linter(style: style)
+        
+        // When
+        let whole = try sut.report(on: contents)
+        let report = whole.narrowed(to: ["a"])
+        
+        // Then
+        #expect(report.diagnostics.map(\.location.description) == ["a/text.toy:1"])
+        #expect(report.unused.map(\.configuration) == ["a/lint.toml"])
+        #expect(report.unrooted == ["a/text.toy"])
+        #expect(report.judgements == whole.judgements)
+        #expect(whole.narrowed(to: [.root]).diagnostics == whole.diagnostics)
+    }
+    
+    // MARK: - Public
+    // MARK: - Private
+    private func contents(_ files: [Path: String]) -> ContentSet {
+        ContentSet([log, WorkingTree(files: files.map { File(path: $0.key, text: $0.value) })])
+    }
+}

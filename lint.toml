@@ -1,0 +1,1 @@
+source_roots = ["package/Sources/*", "package/Tests/*"]

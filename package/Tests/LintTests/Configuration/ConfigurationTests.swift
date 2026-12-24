@@ -1,0 +1,317 @@
+//
+//  ConfigurationTests.swift
+//  LintTests
+//
+//  Created by JSilver on 12/24/26.
+//
+
+@testable import Lint
+import LintTestSupport
+import Testing
+
+@Suite("Configuration")
+struct ConfigurationTests {
+    /// A rule whose value holds values of every shape.
+    private struct Shaped: Rule {
+        struct Part: Codable {
+            let fullName: String
+            let width: Double
+        }
+        
+        enum Side: String, Codable {
+            case left
+            case right
+        }
+        
+        static let description = RuleDescription(
+            name: "shaped",
+            sentence: "",
+            reason: "",
+            severity: .error,
+            examples: []
+        )
+        static let standard: Shaped? = nil
+        
+        let namedParts: [Part]
+        let maxURLSizes: [String: Int]
+        let side: Side
+        let isStrict: Bool
+        
+        func findings(in subject: File) -> [Finding] { [] }
+    }
+    
+    /// A rule without values.
+    private struct Plain: Rule {
+        static let description = RuleDescription(
+            name: "plain",
+            sentence: "",
+            reason: "",
+            severity: .error,
+            examples: []
+        )
+        static let standard: Plain? = Plain()
+        
+        func findings(in subject: File) -> [Finding] { [] }
+    }
+    
+    /// A rule that does not take every number.
+    private struct Limited: Rule {
+        enum CodingKeys: CodingKey {
+            case limit
+        }
+        
+        struct LimitError: Error, CustomStringConvertible {
+            let description = "the limit is at least 1"
+        }
+        
+        static let description = RuleDescription(
+            name: "limited",
+            sentence: "",
+            reason: "",
+            severity: .error,
+            examples: []
+        )
+        static let standard: Limited? = nil
+        
+        let limit: Int
+        
+        init(from decoder: any Decoder) throws {
+            limit = try decoder.container(keyedBy: CodingKeys.self).decode(Int.self, forKey: .limit)
+            guard limit > 0 else { throw LimitError() }
+        }
+        
+        func findings(in subject: File) -> [Finding] { [] }
+    }
+    
+    // MARK: - Property
+    private let style = Style(
+        languages: [],
+        rules: [WordBan.self, Shaped.self, Plain.self, Limited.self, FolderBan.self]
+    )
+    
+    // MARK: - Initializer
+    // MARK: - Lifecycle
+    // MARK: - Test
+    @Test("Everything a configuration says is read")
+    func readsAll() throws {
+        // Given
+        let text = """
+            source_roots = ["Sources/*"] # a comment
+
+            [rules]
+            plain = "standard"
+            word-ban = { off = "It is a test." }
+
+            [rules.shaped]
+            side = "left"
+            is_strict = true
+            max_url_sizes = { aB = 1, "c.d" = 2 }
+
+            [[rules.shaped.named_parts]]
+            full_name = "a"
+            width = 1.5
+
+            [[exclusions]]
+            rule = "word-ban"
+            path = "a/**"
+            text = "bad"
+            reason = "It is old."
+            """
+        
+        // When
+        let sut = try Configuration(File(path: "lint.toml", text: text), style: style)
+        
+        // Then
+        guard
+            case let .values(values) = sut.settings["shaped"],
+            case .standard = sut.settings["plain"],
+            case .off("It is a test.") = sut.settings["word-ban"]
+        else {
+            Issue.record("the settings are \(sut.settings)")
+            return
+        }
+        let shaped = try #require(values as? Shaped)
+        #expect(sut.settings.count == 3)
+        #expect(sut.sourceRoots.map(\.text) == ["Sources/*"])
+        #expect(sut.exclusions.map(\.rule) == ["word-ban"])
+        #expect(sut.exclusions.map(\.pattern.text) == ["a/**"])
+        #expect(sut.exclusions.map(\.text) == ["bad"])
+        #expect(sut.exclusions.map(\.reason) == ["It is old."])
+        #expect(shaped.namedParts.map(\.fullName) == ["a"])
+        #expect(shaped.namedParts.map(\.width) == [1.5])
+        #expect(shaped.maxURLSizes == ["aB": 1, "c.d": 2])
+        #expect(shaped.side == .left)
+        #expect(shaped.isStrict)
+    }
+    
+    @Test("An empty text is a configuration that says nothing")
+    func readsNothing() throws {
+        // Given
+        let text = ""
+        
+        // When
+        let sut = try Configuration(File(path: "lint.toml", text: text), style: style)
+        
+        // Then
+        #expect(sut.sourceRoots.isEmpty)
+        #expect(sut.settings.isEmpty)
+        #expect(sut.exclusions.isEmpty)
+    }
+    
+    @Test("What a configuration has wrong is an error that names the key", arguments: [
+        ("ruels = {}", "there is no key `ruels`"),
+        ("source_roots = \"a\"", "`source_roots`: it is an array and not string"),
+        ("source_roots = [1]", "`source_roots[0]`: it is a string and not integer"),
+        ("rules = 1", "`rules`: it is a table and not integer"),
+        ("rules.word-bun = {}", "`rules.word-bun`: there is no rule `word-bun`"),
+        ("rules.word-ban = {}", "`rules.word-ban.word` is missing"),
+        ("rules.word-ban = { word = 1 }", "`rules.word-ban.word`: it is a string and not integer"),
+        ("rules.word-ban = { word = \"a\", wrod = \"b\" }", "there is no key `rules.word-ban.wrod`"),
+        (
+            "rules.word-ban = \"off\"",
+            "`rules.word-ban`: it is \"standard\", a table of values or a table of `off`"
+        ),
+        ("rules.word-ban = { off = \" \" }", "`rules.word-ban.off`: it says why, and is empty"),
+        ("rules.word-ban = { off = true }", "`rules.word-ban.off`: it is a string and not boolean"),
+        ("rules.word-ban = { off = \"a\", word = \"b\" }", "there is no key `rules.word-ban.word`"),
+        ("rules.plain = {}", "`rules.plain`: the rule has no values"),
+        ("rules.plain = { a = 1 }", "there is no key `rules.plain.a`"),
+        ("rules.limited = \"standard\"", "`rules.limited`: the rule has no standard; give its values"),
+        ("rules.limited = { limit = 0 }", "`rules.limited`: the limit is at least 1"),
+        ("rules.limited = { limit = 1.0 }", "`rules.limited.limit`: it is an integer and not float"),
+        ("exclusions = [{ path = \"a\", reason = \"b\" }]", "`exclusions[0].rule` is missing"),
+        ("exclusions = [{ rule = \"plain\", reason = \"b\" }]", "`exclusions[0].path` is missing"),
+        ("exclusions = [{ rule = \"plain\", path = \"a\" }]", "`exclusions[0].reason` is missing"),
+        (
+            "exclusions = [{ rule = \"plain\", path = \"a\", reason = \"\" }]",
+            "`exclusions[0].reason`: it says why, and is empty"
+        ),
+        (
+            "exclusions = [{ rule = \"plain\", path = \"a//b\", reason = \"b\" }]",
+            "`exclusions[0].path`: `a//b` is no pattern of places"
+        ),
+        (
+            "exclusions = [{ rule = \"plain\", path = \"commit:1a\", reason = \"b\" }]",
+            "`exclusions[0].path`: `commit:1a` is no path, and only the configuration at the root speaks of it"
+        ),
+        ("source_roots = [\"/Sources\"]", "`source_roots[0]`: `/Sources` is no pattern of paths"),
+        ("source_roots = [\"../Sources\"]", "`source_roots[0]`: `../Sources` is no pattern of paths"),
+        ("rules.word-ban = { off = \"\\t\\r \" }", "`rules.word-ban.off`: it says why, and is empty"),
+        (
+            "rules.folder-ban = { folders = [\"./b\"], names = {} }",
+            "`rules.folder-ban.folders[0]`: `./b` is no path under the folder of the configuration"
+        ),
+        (
+            "rules.folder-ban = { folders = [\"commit:1a\"], names = {} }",
+            "`rules.folder-ban.folders[0]`: `commit:1a` is no path under the folder of the configuration"
+        ),
+        ("source_roots = [\"commit:1a\"]", "`source_roots[0]`: `commit:1a` is no pattern of paths"),
+        (
+            "exclusions = [{ rule = \"other\", path = \"a\", reason = \"b\" }]",
+            "`exclusions[0].rule`: there is no rule `other`"
+        ),
+        (
+            "exclusions = [{ rule = \"plain\", path = \"a\", line = 3, reason = \"b\" }]",
+            "there is no key `exclusions[0].line`"
+        )
+    ])
+    func throwsOnMistake(text: String, expected: String) {
+        // Given
+        let sut = Configuration.self
+        
+        // When
+        let error = #expect(throws: ConfigurationError.self) { try sut.init(file(text), style: style) }
+        
+        // Then
+        #expect(error?.description == "a/lint.toml: \(expected)")
+    }
+    
+    @Test("The text of a line is asked for beside a path alone, since only a file has lines")
+    func refusesTextBesideContent() {
+        // Given
+        let text = "exclusions = [{ rule = \"plain\", path = \"commit:1a\", text = \"a\", reason = \"b\" }]"
+        let sut = Configuration.self
+        
+        // When
+        let error = #expect(throws: ConfigurationError.self) {
+            try sut.init(File(path: "lint.toml", text: text), style: style)
+        }
+        
+        // Then
+        #expect(error?.description == "lint.toml: `exclusions[0].text`: `commit:1a` is no file and has no lines")
+    }
+    
+    @Test("White space is space, tab and carriage return, so a reason of anything else is one")
+    func takesReason() throws {
+        // Given
+        let text = "rules.word-ban = { off = \" \u{A0}\" }"
+        
+        // When
+        let sut = try Configuration(file(text), style: style)
+        
+        // Then
+        #expect(sut.settings.count == 1)
+    }
+    
+    @Test("No type is taken for another, at any depth", arguments: [
+        (
+            "{ named_parts = [{ full_name = \"a\", width = 1 }], max_url_sizes = {}, side = \"left\", "
+                + "is_strict = true }",
+            "`rules.shaped.named_parts[0].width`: it is a float and not integer"
+        ),
+        (
+            "{ named_parts = [], max_url_sizes = { a = 1.0 }, side = \"left\", is_strict = true }",
+            "`rules.shaped.max_url_sizes.a`: it is an integer and not float"
+        ),
+        (
+            "{ named_parts = [], max_url_sizes = {}, side = \"left\", is_strict = 1 }",
+            "`rules.shaped.is_strict`: it is a boolean and not integer"
+        ),
+        (
+            "{ named_parts = [], max_url_sizes = {}, side = 2020-01-01, is_strict = true }",
+            "`rules.shaped.side`: it is a string and not date"
+        ),
+        (
+            "{ named_parts = [{ full_name = \"a\", width = 1.0, wide = 1 }], max_url_sizes = {}, side = \"left\", "
+                + "is_strict = true }",
+            "there is no key `rules.shaped.named_parts[0].wide`"
+        )
+    ])
+    func takesNoTypeForAnother(values: String, expected: String) {
+        // Given
+        let sut = Configuration.self
+        
+        // When
+        let error = #expect(throws: ConfigurationError.self) {
+            try sut.init(file("rules.shaped = \(values)"), style: style)
+        }
+        
+        // Then
+        #expect(error?.description == "a/lint.toml: \(expected)")
+    }
+    
+    @Test("What is not TOML is an error at its line", arguments: [
+        ("\nsource_roots = [", 2),
+        ("source_roots = []\n\nsource_roots = []", 3),
+        ("[rules.word-ban]\nword = \"a\"\n[rules.word-ban]\noff = \"b\"", 3),
+        ("source_roots = []\n\0", 2),
+        ("source_roots = []\n[rules.word-ban]\nword = \"a\\u0000b\"", 3)
+    ])
+    func throwsOnSyntax(text: String, expected: Int) {
+        // Given
+        let sut = Configuration.self
+        
+        // When
+        let error = #expect(throws: ConfigurationError.self) { try sut.init(file(text), style: style) }
+        
+        // Then
+        #expect(error?.line == expected)
+        #expect(error?.path == "a/lint.toml")
+    }
+    
+    // MARK: - Public
+    // MARK: - Private
+    private func file(_ text: String) -> File {
+        File(path: "a/lint.toml", text: text)
+    }
+}

@@ -1,0 +1,47 @@
+// swift-tools-version: 6.3
+
+import PackageDescription
+
+let package = Package(
+    name: "plumb",
+    platforms: [
+        .macOS(.v15)
+    ],
+    products: [
+        .library(name: "Lint", targets: ["Lint"]),
+        .library(name: "LintSwift", targets: ["LintSwift"]),
+        .library(name: "LintStyle", targets: ["LintStyle"]),
+        .library(name: "LintCommandLine", targets: ["LintCommandLine"]),
+        .executable(name: "plumb", targets: ["plumb"])
+    ],
+    dependencies: [
+        .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "604.0.0"),
+        .package(url: "https://github.com/LebJe/TOMLKit.git", from: "0.6.0")
+    ],
+    targets: [
+        .target(name: "Lint", dependencies: [.product(name: "TOMLKit", package: "TOMLKit")]),
+        .target(
+            name: "LintSwift",
+            dependencies: [
+                "Lint",
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+                .product(name: "SwiftParser", package: "swift-syntax")
+            ]
+        ),
+        .target(
+            name: "LintStyle",
+            dependencies: [
+                "Lint",
+                "LintSwift",
+                .product(name: "SwiftSyntax", package: "swift-syntax")
+            ]
+        ),
+        .target(name: "LintCommandLine", dependencies: ["Lint"]),
+        .executableTarget(name: "plumb", dependencies: ["LintCommandLine", "LintStyle"]),
+        .target(name: "LintTestSupport", dependencies: ["Lint"], path: "Tests/LintTestSupport"),
+        .testTarget(name: "LintTests", dependencies: ["Lint", "LintTestSupport"]),
+        .testTarget(name: "LintSwiftTests", dependencies: ["Lint", "LintSwift"]),
+        .testTarget(name: "LintStyleTests", dependencies: ["Lint", "LintSwift", "LintStyle", "LintTestSupport"]),
+        .testTarget(name: "LintCommandLineTests", dependencies: ["Lint", "LintCommandLine", "LintTestSupport"])
+    ]
+)
