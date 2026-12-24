@@ -31,6 +31,20 @@ The repository is the one around the folder it is run in. A path narrows what is
 | 1 | an error, or something in a configuration that nothing answers to |
 | 2 | something could not be read or written, or the command was refused |
 
+### On a branch
+
+A repository that takes the style up has more to mend than one branch should. `tool/plumb-diff` tells what the branch answers for:
+
+```
+plumb-diff check <base>   tells what is found in the files that differ from where HEAD left <base>,
+                          and what is found anywhere else that was not found there
+plumb-diff fix <base>     mends those files first
+```
+
+Paths alone would not do. A finding stands at the place that is wrong, and a change can make a place wrong that it did not touch: a file put into a folder of folders is found at the folders beside it.
+
+It is a script that runs `plumb`, both on `PATH`, and it exits as `plumb` does. It reads the older state in a worktree of its own, so what is being worked on is left as it is.
+
 ## Configure
 
 `lint.toml`, in any folder of the repository. All of it can be left out.
