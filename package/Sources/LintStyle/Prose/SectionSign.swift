@@ -16,7 +16,7 @@ struct SectionSign: Rule {
         limitation: """
             One right beside a quotation mark, a backtick, a slash, a bar or a square bracket is a value that code \
             handles and is passed over, and so is one with nothing but space around it in quotation marks. A text kept \
-            from somebody else is not told apart; exclude or ignore its file.
+            from somebody else is not told apart; make an exception for its file, or ignore it.
             """,
         severity: .error,
         examples: [

@@ -69,15 +69,15 @@ enabled = false
 reason = "the formatter writes them"
 
 # Where a rule does not hold. With `text` only the lines that read so are meant.
-[[exclusions]]
+[[exceptions]]
 rule = "folder-kind"
 path = "package/Sources/App/Page/Leaf"
 reason = "it goes with the next version"
 ```
 
-It holds in its folder and in everything below. For each rule the nearest configuration that sets it is the one in force, and `enabled = true` brings back what the style says. Source roots, ignored files and exclusions of all configurations hold together. Every path is written from the folder the file is in, without a `./` before it. In a pattern `*` is any part of one name and `**` any number of names.
+It holds in its folder and in everything below. For each rule the nearest configuration that sets it is the one in force, and `enabled = true` brings back what the style says. Source roots, ignored files and exceptions of all configurations hold together. Every path is written from the folder the file is in, without a `./` before it. In a pattern `*` is any part of one name and `**` any number of names.
 
-What a configuration has wrong is refused, with its place, and nothing is judged. An exclusion that hides nothing and an ignored pattern that matches nothing are told as unused. The severity of a rule is not for a repository to set.
+What a configuration has wrong is refused, with its place, and nothing is judged. An exception that hides nothing and an ignored pattern that matches nothing are told as unused. The severity of a rule is not for a repository to set.
 
 The files are those git tracks and those it neither tracks nor ignores. A symbolic link is none of them, and a repository inside this one is its own.
 

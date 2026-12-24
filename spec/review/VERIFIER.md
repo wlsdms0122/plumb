@@ -33,7 +33,7 @@ Decisions the owner has made, which settle a finding without the owner:
 - The engine can take whatever a repository holds and can be read without running it. A style is one list of rules laid over it ([PLUMB-6](../PLUMB-6/SPEC.md#contents), [PLUMB-17](../PLUMB-17/SPEC.md)).
 - plumb is a guide. A heuristic is welcome in it, and stopping a build is not its purpose ([PLUMB-3](../PLUMB-3/SPEC.md)).
 - A configuration may stand in any folder and holds along the path ([PLUMB-12](../PLUMB-12/SPEC.md)).
-- A repository can have files passed over whole, and gives no reason for it. Disabling a rule and an exclusion each give one ([PLUMB-18](../PLUMB-18/SPEC.md)).
+- A repository can have files passed over whole, and gives no reason for it. Disabling a rule and an exception each give one ([PLUMB-18](../PLUMB-18/SPEC.md)).
 
 ## What you write
 

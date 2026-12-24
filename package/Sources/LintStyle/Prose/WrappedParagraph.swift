@@ -21,7 +21,7 @@ struct WrappedParagraph: Rule {
             Passed over is a break that is asked for, by two spaces, a `\\` or a `<br>`, and one between a colon and a \
             line of nothing but code. So are lines that are each a link or an image, or each a field: `Status: draft`. \
             The comments of code are not looked at. A text kept from somebody else, as a license is, is not told \
-            apart; exclude or ignore its file.
+            apart; make an exception for its file, or ignore it.
             """,
         severity: .error,
         examples: [

@@ -49,7 +49,7 @@ struct ValueKey: Hashable, CodingKey {
     }
     
     // MARK: - Public
-    /// `keys` as one name: `exclusions[0].reason`.
+    /// `keys` as one name: `exceptions[0].reason`.
     static func path(_ keys: [any CodingKey]) -> String {
         keys.reduce(into: "") { path, key in
             if let index = key.intValue {

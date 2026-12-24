@@ -1,12 +1,12 @@
 //
-//  Exclusion.swift
+//  Exception.swift
 //  Lint
 //
 //  Created by JSilver on 12/24/26.
 //
 
 /// Where a rule does not hold, and why.
-struct Exclusion: Hashable {
+struct Exception: Hashable {
     // MARK: - Property
     let rule: RuleName
     let pattern: Pattern
@@ -15,7 +15,7 @@ struct Exclusion: Hashable {
     let reason: String
     
     // MARK: - Initializer
-    /// The exclusion that `value` writes under `path`, in a configuration at the root or below it.
+    /// The exception that `value` writes under `path`, in a configuration at the root or below it.
     init(_ value: Value, at path: String, isAtRoot: Bool, style: Style) throws(ValueError) {
         let table = try ValueTable(value, at: path, keys: ["rule", "path", "text", "reason"])
         let rule = try table.string("rule")

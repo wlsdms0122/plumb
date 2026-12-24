@@ -1,22 +1,22 @@
 source_roots = ["package/Sources/*", "package/Tests/*"]
 
-[[exclusions]]
+[[exceptions]]
 rule = "force-unwrap"
 path = "package/Sources/Lint/Repository/Model/Extension/CodingUserInfoKey+Folder.swift"
 text = "static let folder = CodingUserInfoKey(rawValue: \"plumb.folder\")!"
 reason = "the initializer refuses no string, and a static constant cannot throw"
 
-[[exclusions]]
+[[exceptions]]
 rule = "text-language"
 path = "package/Sources/LintStyle/Comment/CommentLanguage.swift"
 reason = "the examples of a rule on languages are in them"
 
-[[exclusions]]
+[[exceptions]]
 rule = "text-language"
 path = "package/Sources/LintStyle/Prose/AwkwardWord.swift"
 reason = "the words it knows are Korean, and so are its examples"
 
-[[exclusions]]
+[[exceptions]]
 rule = "text-language"
 path = "package/Sources/LintStyle/Prose/ReadmeLanguage.swift"
 reason = "the examples of a rule on languages are in them"

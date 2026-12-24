@@ -228,24 +228,24 @@ struct LinterTests {
         #expect(report.judgements.first == Judgement(rule: "commit-title", read: 2, judged: 2, hidden: 0))
     }
     
-    @Test("An exclusion hides what it matches from its own folder, by place or by the text of the line")
-    func hidesExcluded() throws {
+    @Test("An exception hides what it matches from its own folder, by place or by the text of the line")
+    func hidesExcepted() throws {
         // Given
         let contents = contents([
             "plumb.toml": """
-                [[exclusions]]
+                [[exceptions]]
                 rule = "commit-title"
                 path = "commit:2b"
                 reason = "It is pushed."
                 """,
             "a/plumb.toml": """
-                [[exclusions]]
+                [[exceptions]]
                 rule = "word-ban"
                 path = "**/*.txt"
                 text = "bad one"
                 reason = "It is old."
 
-                [[exclusions]]
+                [[exceptions]]
                 rule = "word-ban"
                 path = "b/text.txt"
                 reason = "It is old too."
@@ -271,7 +271,7 @@ struct LinterTests {
         // Given
         let contents = contents([
             "plumb.toml": """
-                [[exclusions]]
+                [[exceptions]]
                 rule = "word-ban"
                 path = "*.txt"
                 text = "a bad"
@@ -294,24 +294,24 @@ struct LinterTests {
     @Test("What a configuration says and nothing answers to is unused, in the order it is written")
     func tellsUnused() throws {
         // Given
-        let exclusion = "rule = \"word-ban\"\nreason = \"It is old.\"\npath ="
+        let exception = "rule = \"word-ban\"\nreason = \"It is old.\"\npath ="
         let contents = contents([
-            "plumb.toml": "[[exclusions]]\n\(exclusion) \"b.txt\"",
+            "plumb.toml": "[[exceptions]]\n\(exception) \"b.txt\"",
             "a/plumb.toml": """
                 ignored = ["*.log", "a/text.txt", "good.txt", "good.*"]
 
-                [[exclusions]]
-                \(exclusion) "text.txt"
+                [[exceptions]]
+                \(exception) "text.txt"
                 text = "bad three"
 
-                [[exclusions]]
-                \(exclusion) "text.txt"
+                [[exceptions]]
+                \(exception) "text.txt"
 
-                [[exclusions]]
-                \(exclusion) "*.txt"
+                [[exceptions]]
+                \(exception) "*.txt"
 
-                [[exclusions]]
-                \(exclusion) "good.txt"
+                [[exceptions]]
+                \(exception) "good.txt"
                 """,
             "text.txt": "good",
             "a/text.txt": "bad",
@@ -334,16 +334,16 @@ struct LinterTests {
         #expect(report.hasErrors)
     }
     
-    @Test("An exclusion is not called unused while something its rule asked for is unread")
+    @Test("An exception is not called unused while something its rule asked for is unread")
     func waitsForUnread() throws {
         // Given
         let text = """
-            [[exclusions]]
+            [[exceptions]]
             rule = "commit-title"
             path = "commit:9z"
             reason = "It is pushed."
 
-            [[exclusions]]
+            [[exceptions]]
             rule = "word-ban"
             path = "gone.txt"
             reason = "It is old."

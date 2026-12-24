@@ -21,7 +21,7 @@ A configuration is a file of the working tree named `plumb.toml`, in any folder.
 | `ignored` | array of strings | each a pattern of [files to pass over](../PLUMB-18/SPEC.md#naming-them) |
 | `source_roots` | array of strings | patterns of the [source roots](../PLUMB-10/SPEC.md) |
 | `rules` | table | under the name of a rule of the style, its [setting](#a-setting) |
-| `exclusions` | array of tables | [exclusions](../PLUMB-13/SPEC.md#the-form) |
+| `exceptions` | array of tables | [exceptions](../PLUMB-13/SPEC.md#the-form) |
 
 Each key may be left out, and there is no other. The tables here give what the file holds, and any way TOML has of writing the same is the same configuration.
 
@@ -39,7 +39,7 @@ limit = 8
 enabled = false
 reason = "the layout here is a generator's"
 
-[[exclusions]]
+[[exceptions]]
 rule = "fourth-rule"
 path = "package/Sources/Parser/**"
 reason = "the names are the grammar's"
@@ -66,7 +66,7 @@ A rule that no configuration sets judges as [its standard](../PLUMB-4/SPEC.md#th
 A configuration that does not read is refused, and with it the run: nothing is judged and nothing is written, since what holds in its folder is not known. It does not read when
 
 - it has no text, its text is not TOML, or a NUL is in the text or in a string it writes;
-- it is not of the form above, or an exclusion in it is not of [an exclusion's](../PLUMB-13/SPEC.md#the-form): a key is there that the form does not have, one it requires is missing, or what a key holds is of another type or not of the grammar or the condition given for it;
+- it is not of the form above, or an exception in it is not of [an exception's](../PLUMB-13/SPEC.md#the-form): a key is there that the form does not have, one it requires is missing, or what a key holds is of another type or not of the grammar or the condition given for it;
 - it names a rule the style does not have;
 - a setting is one its rule does not take, a value of the rule is missing, or its values are ones the rule does not accept;
 - a pattern of source roots matches no folder of the working tree.

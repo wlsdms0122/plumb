@@ -13,7 +13,7 @@ public struct Judgement: Hashable, Sendable {
     public let read: Int
     /// Those of them it was handed. The rest stand where it is disabled or has no values.
     public let judged: Int
-    /// Its findings that an exclusion hid.
+    /// Its findings that an exception hid.
     public let hidden: Int
     
     // MARK: - Initializer

@@ -211,7 +211,7 @@ struct FixerTests {
             "plumb.toml": """
                 ignored = ["b.txt"] # bad
 
-                [[exclusions]]
+                [[exceptions]]
                 rule = "word-ban"
                 path = "c.txt"
                 reason = "It is old."

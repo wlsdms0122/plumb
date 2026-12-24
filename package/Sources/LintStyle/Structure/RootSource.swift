@@ -17,7 +17,7 @@ struct RootSource: Rule {
             somewhere in the unit, though it is the one of a concept as much as any other.
             """,
         limitation: """
-            It cannot tell a source that has to stand in the root. One that does is named under `[[exclusions]]` in \
+            It cannot tell a source that has to stand in the root. One that does is named under `[[exceptions]]` in \
             `plumb.toml`, with the reason.
             """,
         severity: .error,

@@ -51,7 +51,7 @@ struct SiblingCycle: Rule {
     
     // MARK: - Initializer
     // MARK: - Public
-    /// One for each dependency in a circle, so that excluding one does not hide the next module to join.
+    /// One for each dependency in a circle, so that an exception for one does not hide the next module to join.
     func findings(in modules: ModuleGraph) -> [Finding] {
         let circles = modules.graph.stronglyConnectedComponents.filter { $0.count > 1 }
         

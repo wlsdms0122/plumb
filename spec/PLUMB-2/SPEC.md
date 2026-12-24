@@ -71,7 +71,7 @@ A finding may stand at another place than its subject: a rule about a group of f
 
 ### What a rule reaches
 
-What a rule finds depends on its subject and its values alone. It reads no disk, asks nothing of the repository beyond its subject, and knows nothing of other rules, of the configuration or of exclusions.
+What a rule finds depends on its subject and its values alone. It reads no disk, asks nothing of the repository beyond its subject, and knows nothing of other rules, of the configuration or of exceptions.
 
 ## Interactions
 

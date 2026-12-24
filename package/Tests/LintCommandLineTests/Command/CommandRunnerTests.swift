@@ -67,12 +67,12 @@ struct CommandRunnerTests {
                 source_roots = ["Sources/*"]
                 ignored = ["*.log", "old.txt"]
 
-                [[exclusions]]
+                [[exceptions]]
                 rule = "word-ban"
                 path = "Sources/App/b.toy"
                 reason = "It is old."
 
-                [[exclusions]]
+                [[exceptions]]
                 rule = "word-ban"
                 path = "gone/**"
                 text = "bad"
@@ -122,7 +122,7 @@ struct CommandRunnerTests {
             "a/plumb.toml": """
                 ignored = ["*.log", "old.txt"]
 
-                [[exclusions]]
+                [[exceptions]]
                 rule = "word-ban"
                 path = "gone/**"
                 reason = "It is old."

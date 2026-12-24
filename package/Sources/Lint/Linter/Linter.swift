@@ -11,13 +11,13 @@ public struct Linter: Sendable {
     private struct Outcome {
         let judgement: Judgement
         let diagnostics: [Diagnostic]
-        /// The exclusions that hid a finding.
-        let used: Set<ExclusionPlace>
+        /// The exceptions that hid a finding.
+        let used: Set<ExceptionPlace>
         let failures: [ReadFailure]
     }
     
-    /// An exclusion by where it is written.
-    private struct ExclusionPlace: Hashable {
+    /// An exception by where it is written.
+    private struct ExceptionPlace: Hashable {
         let configuration: Path
         let index: Int
     }
@@ -85,9 +85,9 @@ public struct Linter: Sendable {
             findings += found
         }
         
-        var used: Set<ExclusionPlace> = []
+        var used: Set<ExceptionPlace> = []
         let shown = findings.filter { finding in
-            let hiding = exclusions(of: description.name, hiding: finding, in: repository, as: configurations)
+            let hiding = exceptions(of: description.name, hiding: finding, in: repository, as: configurations)
             used.formUnion(hiding)
             
             return hiding.isEmpty
@@ -137,22 +137,22 @@ public struct Linter: Sendable {
         return try? repository.content(WorkingTree.self).file(at: path)
     }
     
-    private func exclusions(
+    private func exceptions(
         of rule: RuleName,
         hiding finding: Finding,
         in repository: Repository,
         as configurations: ConfigurationTree
-    ) -> [ExclusionPlace] {
+    ) -> [ExceptionPlace] {
         let place = finding.location.place
         
         return configurations.configurations.flatMap { configuration in
-            configuration.exclusions.enumerated()
-                .filter { _, exclusion in
-                    exclusion.rule == rule
-                        && exclusion.pattern.matches(place, from: configuration.folder)
-                        && (exclusion.text == nil || exclusion.text == text(at: finding.location, in: repository))
+            configuration.exceptions.enumerated()
+                .filter { _, exception in
+                    exception.rule == rule
+                        && exception.pattern.matches(place, from: configuration.folder)
+                        && (exception.text == nil || exception.text == text(at: finding.location, in: repository))
                 }
-                .map { ExclusionPlace(configuration: configuration.path, index: $0.offset) }
+                .map { ExceptionPlace(configuration: configuration.path, index: $0.offset) }
         }
     }
     
@@ -175,20 +175,20 @@ public struct Linter: Sendable {
         outcomes: [Outcome]
     ) -> [UnusedEntry] {
         let used = Set(outcomes.flatMap(\.used))
-        // What an exclusion of such a rule hides may be in what was not read.
+        // What an exception of such a rule hides may be in what was not read.
         let unfinished = Set(outcomes.filter { !$0.failures.isEmpty }.map(\.judgement.rule))
         
         return configurations.configurations.flatMap { configuration in
             let patterns = configuration.ignored.filter { pattern in
                 !tree.paths.contains { pattern.matches(.path($0), from: configuration.folder) }
             }
-            let exclusions = configuration.exclusions.enumerated().filter { index, exclusion in
-                !used.contains(ExclusionPlace(configuration: configuration.path, index: index))
-                    && !unfinished.contains(exclusion.rule)
+            let exceptions = configuration.exceptions.enumerated().filter { index, exception in
+                !used.contains(ExceptionPlace(configuration: configuration.path, index: index))
+                    && !unfinished.contains(exception.rule)
             }
             
             return patterns.map { UnusedEntry(configuration: configuration.path, ignoring: $0) }
-                + exclusions.map { UnusedEntry(configuration: configuration.path, excluding: $0.element) }
+                + exceptions.map { UnusedEntry(configuration: configuration.path, excepting: $0.element) }
         }
     }
 }

@@ -111,7 +111,7 @@ struct ConfigurationTests {
             full_name = "a"
             width = 1.5
 
-            [[exclusions]]
+            [[exceptions]]
             rule = "word-ban"
             path = "a/**"
             text = "bad"
@@ -133,10 +133,10 @@ struct ConfigurationTests {
         let shaped = try #require(values as? Shaped)
         #expect(sut.settings.count == 3)
         #expect(sut.sourceRoots.map(\.text) == ["Sources/*"])
-        #expect(sut.exclusions.map(\.rule) == ["word-ban"])
-        #expect(sut.exclusions.map(\.pattern.text) == ["a/**"])
-        #expect(sut.exclusions.map(\.text) == ["bad"])
-        #expect(sut.exclusions.map(\.reason) == ["It is old."])
+        #expect(sut.exceptions.map(\.rule) == ["word-ban"])
+        #expect(sut.exceptions.map(\.pattern.text) == ["a/**"])
+        #expect(sut.exceptions.map(\.text) == ["bad"])
+        #expect(sut.exceptions.map(\.reason) == ["It is old."])
         #expect(shaped.namedParts.map(\.fullName) == ["a"])
         #expect(shaped.namedParts.map(\.width) == [1.5])
         #expect(shaped.maxURLSizes == ["aB": 1, "c.d": 2])
@@ -155,7 +155,7 @@ struct ConfigurationTests {
         // Then
         #expect(sut.sourceRoots.isEmpty)
         #expect(sut.settings.isEmpty)
-        #expect(sut.exclusions.isEmpty)
+        #expect(sut.exceptions.isEmpty)
     }
     
     @Test("What a configuration has wrong is an error that names the key", arguments: [
@@ -197,20 +197,20 @@ struct ConfigurationTests {
         ),
         ("rules.limited = { limit = 0 }", "`rules.limited`: the limit is at least 1"),
         ("rules.limited = { limit = 1.0 }", "`rules.limited.limit`: it is an integer and not float"),
-        ("exclusions = [{ path = \"a\", reason = \"b\" }]", "`exclusions[0].rule` is missing"),
-        ("exclusions = [{ rule = \"plain\", reason = \"b\" }]", "`exclusions[0].path` is missing"),
-        ("exclusions = [{ rule = \"plain\", path = \"a\" }]", "`exclusions[0].reason` is missing"),
+        ("exceptions = [{ path = \"a\", reason = \"b\" }]", "`exceptions[0].rule` is missing"),
+        ("exceptions = [{ rule = \"plain\", reason = \"b\" }]", "`exceptions[0].path` is missing"),
+        ("exceptions = [{ rule = \"plain\", path = \"a\" }]", "`exceptions[0].reason` is missing"),
         (
-            "exclusions = [{ rule = \"plain\", path = \"a\", reason = \"\" }]",
-            "`exclusions[0].reason`: it says why, and is empty"
+            "exceptions = [{ rule = \"plain\", path = \"a\", reason = \"\" }]",
+            "`exceptions[0].reason`: it says why, and is empty"
         ),
         (
-            "exclusions = [{ rule = \"plain\", path = \"a//b\", reason = \"b\" }]",
-            "`exclusions[0].path`: `a//b` is no pattern of places"
+            "exceptions = [{ rule = \"plain\", path = \"a//b\", reason = \"b\" }]",
+            "`exceptions[0].path`: `a//b` is no pattern of places"
         ),
         (
-            "exclusions = [{ rule = \"plain\", path = \"commit:1a\", reason = \"b\" }]",
-            "`exclusions[0].path`: `commit:1a` is no path, and only the configuration at the root speaks of it"
+            "exceptions = [{ rule = \"plain\", path = \"commit:1a\", reason = \"b\" }]",
+            "`exceptions[0].path`: `commit:1a` is no path, and only the configuration at the root speaks of it"
         ),
         ("source_roots = [\"/Sources\"]", "`source_roots[0]`: `/Sources` is no pattern of paths"),
         ("source_roots = [\"../Sources\"]", "`source_roots[0]`: `../Sources` is no pattern of paths"),
@@ -228,12 +228,12 @@ struct ConfigurationTests {
         ),
         ("source_roots = [\"commit:1a\"]", "`source_roots[0]`: `commit:1a` is no pattern of paths"),
         (
-            "exclusions = [{ rule = \"other\", path = \"a\", reason = \"b\" }]",
-            "`exclusions[0].rule`: there is no rule `other`"
+            "exceptions = [{ rule = \"other\", path = \"a\", reason = \"b\" }]",
+            "`exceptions[0].rule`: there is no rule `other`"
         ),
         (
-            "exclusions = [{ rule = \"plain\", path = \"a\", line = 3, reason = \"b\" }]",
-            "there is no key `exclusions[0].line`"
+            "exceptions = [{ rule = \"plain\", path = \"a\", line = 3, reason = \"b\" }]",
+            "there is no key `exceptions[0].line`"
         )
     ])
     func throwsOnMistake(text: String, expected: String) {
@@ -250,7 +250,7 @@ struct ConfigurationTests {
     @Test("The text of a line is asked for beside a path alone, since only a file has lines")
     func refusesTextBesideContent() {
         // Given
-        let text = "exclusions = [{ rule = \"plain\", path = \"commit:1a\", text = \"a\", reason = \"b\" }]"
+        let text = "exceptions = [{ rule = \"plain\", path = \"commit:1a\", text = \"a\", reason = \"b\" }]"
         let sut = Configuration.self
         
         // When
@@ -259,7 +259,7 @@ struct ConfigurationTests {
         }
         
         // Then
-        #expect(error?.description == "plumb.toml: `exclusions[0].text`: `commit:1a` is no file and has no lines")
+        #expect(error?.description == "plumb.toml: `exceptions[0].text`: `commit:1a` is no file and has no lines")
     }
     
     @Test("White space is space, tab and carriage return, so a reason of anything else is one")

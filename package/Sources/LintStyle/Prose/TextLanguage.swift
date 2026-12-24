@@ -18,8 +18,9 @@ struct TextLanguage: Rule {
             is in English. What a user of an app reads is data, in the language of the user.
             """,
         limitation: """
-            Who reads a text is not in the code, so this is a warning; exclude the files whose texts are for users. In \
-            a file of tests a text is mostly what is tested, and none is looked at. One of a few words is not found.
+            Who reads a text is not in the code, so this is a warning; make an exception for a file whose texts are \
+            for users. In a file of tests a text is mostly what is tested, and none is looked at. One of a few words \
+            is not found.
             """,
         severity: .warning,
         examples: [

@@ -16,7 +16,7 @@ public struct Configuration: Sendable {
     let ignored: [Pattern]
     let sourceRoots: [Pattern]
     let settings: [RuleName: Setting]
-    let exclusions: [Exclusion]
+    let exceptions: [Exception]
     
     var folder: Path { path.parent ?? .root }
     
@@ -43,18 +43,18 @@ public struct Configuration: Sendable {
     
     private init(_ document: Value, at path: Path, style: Style) throws(ValueError) {
         let folder = path.parent ?? .root
-        let table = try ValueTable(document, at: "", keys: ["ignored", "source_roots", "rules", "exclusions"])
+        let table = try ValueTable(document, at: "", keys: ["ignored", "source_roots", "rules", "exceptions"])
         
-        var exclusions: [Exclusion] = []
-        for (path, value) in try table.elements("exclusions") {
-            exclusions.append(try Exclusion(value, at: path, isAtRoot: folder == .root, style: style))
+        var exceptions: [Exception] = []
+        for (path, value) in try table.elements("exceptions") {
+            exceptions.append(try Exception(value, at: path, isAtRoot: folder == .root, style: style))
         }
         
         self.path = path
         self.ignored = try Self.patterns("ignored", in: table)
         self.sourceRoots = try Self.patterns("source_roots", in: table)
         self.settings = try Self.settings(table["rules"] ?? .table([:]), in: folder, style: style)
-        self.exclusions = exclusions
+        self.exceptions = exceptions
     }
     
     // MARK: - Public
