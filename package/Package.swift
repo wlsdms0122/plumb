@@ -11,7 +11,8 @@ let package = Package(
         .library(name: "Lint", targets: ["Lint"]),
         .library(name: "LintSwift", targets: ["LintSwift"]),
         .library(name: "LintStyle", targets: ["LintStyle"]),
-        .library(name: "LintCommandLine", targets: ["LintCommandLine"])
+        .library(name: "LintCommandLine", targets: ["LintCommandLine"]),
+        .executable(name: "plumb", targets: ["plumb"])
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "604.0.0"),
@@ -36,6 +37,7 @@ let package = Package(
             ]
         ),
         .target(name: "LintCommandLine", dependencies: ["Lint"]),
+        .executableTarget(name: "plumb", dependencies: ["LintCommandLine", "LintStyle"]),
         .target(name: "LintTestSupport", dependencies: ["Lint"], path: "Tests/LintTestSupport"),
         .testTarget(name: "LintTests", dependencies: ["Lint", "LintTestSupport"]),
         .testTarget(name: "LintSwiftTests", dependencies: ["Lint", "LintSwift"]),
