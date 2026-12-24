@@ -86,16 +86,16 @@ struct Semicolon: Rule {
     // MARK: - Property
     static let description = RuleDescription(
         name: "semicolon",
-        sentence: "No line ends with a semicolon.",
-        reason: "The end of the line ends the statement. A semicolon says it again.",
+        sentence: "No statement or declaration has a semicolon after it.",
+        reason: "The end of the line ends the statement. A semicolon says it again, or puts two on one line.",
         severity: .error,
         examples: [
             Example(
-                ["Page.swift": "let width = 1;\nlet height = 1"],
-                findings: [Location("Page.swift", line: 1)],
-                fixed: ["Page.swift": "let width = 1\nlet height = 1"]
+                ["Page.swift": "let width = 1;\nlet height = 1; let depth = 1"],
+                findings: [Location("Page.swift", line: 1), Location("Page.swift", line: 2)],
+                fixed: ["Page.swift": "let width = 1\nlet height = 1; let depth = 1"]
             ),
-            Example(["Page.swift": "let text = \";\" // ;\nlet width = 1; let height = 1"])
+            Example(["Page.swift": "let text = \";\" // ;"])
         ]
     )
 
@@ -105,12 +105,14 @@ struct Semicolon: Rule {
     // MARK: - Public
     func findings(in file: SwiftFile) -> [Finding] {
         file.tree.tokens(viewMode: .sourceAccurate)
-            .filter { $0.tokenKind == .semicolon && isLast($0, in: file) }
+            .filter { $0.tokenKind == .semicolon }
             .map { semicolon in
-                Finding(
+                let edit = TextEdit(path: file.path, range: file.range(of: semicolon), replacement: "")
+
+                return Finding(
                     file.location(of: semicolon),
-                    "the line ends the statement; take the semicolon out",
-                    fix: Fix([TextEdit(path: file.path, range: file.range(of: semicolon), replacement: "")])
+                    "a statement ends with its line; take the semicolon out, and give what follows a line of its own",
+                    fix: isLast(semicolon, in: file) ? Fix([edit]) : nil
                 )
             }
     }
@@ -125,7 +127,7 @@ struct Semicolon: Rule {
 }
 ```
 
-and one line in the list, `package/Sources/LintStyle/Style/Style+JSilver.swift`. The tests hold every rule in the list to its examples, and fail one that has no example with a finding or none without, or an example with nothing for the rule to judge. An example that needs source roots or values has a `configuration`, the text of its `lint.toml`.
+and one line in the list, `package/Sources/LintStyle/Style/Style+JSilver.swift`. The rule of that name in the package also parts two statements on one line, and passes over a semicolon that Swift needs. The tests hold every rule in the list to its examples, and fail one that has no example with a finding or none without, or an example with nothing for the rule to judge. An example that needs source roots or values has a `configuration`, the text of its `lint.toml`.
 
 A finding has a fix where the rule is an error, one text alone is right, and the file that the subject is shows which. The fix edits that file and no other.
 
@@ -137,8 +139,22 @@ What a rule looks at is the type its function takes:
 | `Folder` | any folder of the repository, what is right below it and the folder around it. One outside every source root has no `root`, and a rule on how folders are arranged passes it by |
 | `SourceFile` | a source file of any language: its text, comments with and without their markers, declared names and the files it depends on |
 | `ModuleGraph` | the folders side by side in one folder of a source root, and which depends on which |
-| `SwiftFile` | a Swift file and its syntax tree |
-| `SwiftType` | a type and its marks |
+| `SwiftFile` | a Swift file, its syntax tree and whether it is of the tests |
+| `SwiftOutline` | the types and the extensions a Swift file writes, and whether it is a script |
+| `SwiftType` | a type, its members, its marks and the names of what it inherits |
+| `SwiftDeclaration` | a type with its extensions, wherever they are, and what conforms to it where it is a protocol |
+| `SwiftMemberUsage` | a function or a property of a type, and where the repository names and changes it |
+| `SwiftFolder` | a folder with Swift files right below it, and the types they declare |
+| `SwiftName` | a name a Swift file introduces: its words, what it is the name of and the type it is a member of |
+| `SwiftAccess` | an access level that is written, what it is on and the type or extension around that |
+| `SwiftInterface` | the public types of one source root, and which of them each one names in public |
+| `SwiftComment` | a comment of a Swift file and what it stands above |
+| `SwiftString` | a string literal of a Swift file and what it is handed to |
+| `SwiftPackage` | a Swift package by its folders: its targets, those of tests, and the file each starts in |
+| `SwiftTest` | a test of swift-testing, its title and the comments in its body |
+| `SwiftSuite` | a type of the tests with tests in it, by an extension or not, or the `Suite` attribute |
+| `SwiftTestFile` | a Swift file of the tests: whether a test is in it or beside it, what else it declares, and the files that use its types |
+| `MarkdownFile` | a Markdown file, its blocks, such as its paragraphs, those in lists and quotes included, and the files beside it |
 
 The stored properties of a rule are the values a repository can give, under keys in snake case. They are `let` without a default value; what the style gives is in `standard`, which is nil where the sentence means nothing until a repository gives the values. A `Path` among them is written from the folder of the configuration.
 
