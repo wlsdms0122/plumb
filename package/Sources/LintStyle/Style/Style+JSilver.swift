@@ -27,6 +27,11 @@ extension Style {
             RootFolderCase.self,
             RootPackage.self,
             MarkOrder.self,
+            MissingMark.self,
+            NeedlessMark.self,
+            MarkSpacing.self,
+            MarkMember.self,
+            DeinitializerLast.self,
             TrailingComma.self,
             CommentLength.self,
             SpecificationCitation.self
