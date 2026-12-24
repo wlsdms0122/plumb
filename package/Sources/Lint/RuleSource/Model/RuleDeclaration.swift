@@ -25,6 +25,7 @@ public struct RuleDeclaration: Sendable {
         name: RuleName,
         sentence: String,
         reason: String,
+        limitation: String?,
         severity: Severity,
         examples: [ExampleDeclaration],
         folder: Path
@@ -32,7 +33,7 @@ public struct RuleDeclaration: Sendable {
         self.name = name
         self.sentence = sentence
         self.reason = reason
-        self.limitation = nil
+        self.limitation = limitation
         self.severity = severity
         self.form = SettingForm()
         self.examples = examples

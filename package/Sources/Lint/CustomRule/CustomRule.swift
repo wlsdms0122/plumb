@@ -58,6 +58,7 @@ struct CustomRule: Sendable {
             name: RuleName(name),
             sentence: "No line of a file at `\(place)` matches `\(expression)`.",
             reason: try table.line("reason"),
+            limitation: "The configuration that writes it is not looked at, and nor is a file that has no text.",
             severity: severity,
             examples: [
                 ExampleDeclaration(

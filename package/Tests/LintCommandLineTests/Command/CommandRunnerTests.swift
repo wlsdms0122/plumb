@@ -394,6 +394,8 @@ struct CommandRunnerTests {
 
             Reason: It is a test.
 
+            Limitation: The configuration that writes it is not looked at, and nor is a file that has no text.
+
             Found in:
                 a/**
                     print(1)

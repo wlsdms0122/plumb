@@ -142,6 +142,10 @@ struct CustomRuleTests {
         let sut = try #require(configurations.declarations.first)
         #expect(sut.sentence == "No line of a file at `a/**/*.txt` matches `\\bprint\\(`.")
         #expect(sut.reason == "It is a test.")
+        #expect(
+            sut.limitation
+                == "The configuration that writes it is not looked at, and nor is a file that has no text."
+        )
         #expect(sut.folder == "a")
         #expect(sut.form.keys.isEmpty)
         #expect(sut.form.hasStandard)
