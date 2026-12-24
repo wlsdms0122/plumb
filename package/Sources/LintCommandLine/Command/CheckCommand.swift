@@ -8,7 +8,7 @@
 import Foundation
 import Lint
 
-/// Reports where a repository departs from the style.
+/// Reports what the rules of the run find in a repository.
 struct CheckCommand: Command {
     // MARK: - Property
     let name = "check"
