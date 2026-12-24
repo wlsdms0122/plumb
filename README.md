@@ -194,7 +194,7 @@ The stored properties of a rule are the values a repository can give, under keys
 
 A sentence of one repository alone that no line of text tells is a rule in a program of that repository, a plugin. `plumb` stays as it is: it is handed the program, asks it which rules it has and what they find, and treats them as its own. It starts no program that it is not handed.
 
-A plugin in Swift is a package, here in the folder `rules` of a repository with a checkout of this one beside it. `rules/Package.swift`:
+A plugin in Swift is a package, here in the folder `rules` of a repository with a checkout of this one beside it. The files are without the headers and the marks that `plumb` asks for, and it reads them like any other. `rules/Package.swift`:
 
 ```swift
 // swift-tools-version: 6.3
