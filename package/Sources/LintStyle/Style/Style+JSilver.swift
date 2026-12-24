@@ -86,7 +86,16 @@ extension Style {
             DeprecatedDeclaration.self,
             OldForm.self,
             CommentLength.self,
-            SpecificationCitation.self
+            SpecificationCitation.self,
+            DiagnosticLanguage.self,
+            TextLanguage.self,
+            ReadmeLanguage.self,
+            EmDash.self,
+            SectionSign.self,
+            WrappedParagraph.self,
+            BoldDensity.self,
+            ClosingRemark.self,
+            AwkwardWord.self
         ]
     )
 }
