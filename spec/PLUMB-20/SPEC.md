@@ -109,7 +109,7 @@ Of what the settings say, [the one in force](../PLUMB-12/SPEC.md#the-setting-in-
 | `read`, `judged` | the counts [the report](../PLUMB-14/SPEC.md#what-each-rule-judged) has for the rule |
 | `findings` | an array of `{ place, line?, message, fix? }`. Those that an [exception](../PLUMB-13/SPEC.md) hides are among them |
 | `fix` | `{ path, edits }`, a [fix](../PLUMB-15/SPEC.md#what-a-fix-is). `edits` is an array of `{ start, end, text }`: `text` stands in place of the run between `start` and `end`, each the number of Unicode scalar values in the text of the file before it |
-| `unread` | an array of `{ place, reason }`: what could not be read of the subjects of the rule and of what they are read from, what the question has under `unread` among it. While there is any, no exception for the rule is [unused](../PLUMB-13/SPEC.md#one-that-hides-nothing) |
+| `unread` | an array of `{ place, reason }`: what could not be read of the subjects of the rule and of what they are read from. One that the question has under `unread` is among them where a subject of the rule would be read from it. While there is any, no exception for the rule is [unused](../PLUMB-13/SPEC.md#one-that-hides-nothing) |
 
 What a plugin has unread and unrooted is in the report with what the command has, each once.
 
