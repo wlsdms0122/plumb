@@ -8,6 +8,11 @@ reason = "the initializer refuses no string, and a static constant cannot throw"
 
 [[exclusions]]
 rule = "text-language"
+path = "package/Sources/LintStyle/Comment/CommentLanguage.swift"
+reason = "the examples of a rule on languages are in them"
+
+[[exclusions]]
+rule = "text-language"
 path = "package/Sources/LintStyle/Prose/AwkwardWord.swift"
 reason = "the words it knows are Korean, and so are its examples"
 
