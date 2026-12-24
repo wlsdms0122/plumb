@@ -25,6 +25,37 @@ struct TrailingComma: Rule {
                 ],
                 fixed: ["Sources/App/Page/Page.swift": "let sizes = [\n    1,\n    2 // the last\n]\nprint(sizes)"]
             ),
+            Example(
+                [
+                    "Sources/App/Page/Page.swift": """
+                        let sizes = [
+                          1, /* the first */
+                          2, /* the last */
+                          // swiftlint:disable:next all
+                        ]
+                        #if DEBUG
+                        let text = "\\(sizes, [1,],)"
+                        #endif
+                        """
+                ],
+                findings: [
+                    Location("Sources/App/Page/Page.swift", line: 3),
+                    Location("Sources/App/Page/Page.swift", line: 7),
+                    Location("Sources/App/Page/Page.swift", line: 7)
+                ],
+                fixed: [
+                    "Sources/App/Page/Page.swift": """
+                        let sizes = [
+                          1, /* the first */
+                          2 /* the last */
+                          // swiftlint:disable:next all
+                        ]
+                        #if DEBUG
+                        let text = "\\(sizes, [1])"
+                        #endif
+                        """
+                ]
+            ),
             Example(["Sources/App/Page/Page.swift": "let sizes = [1, 2]\nlet text = \"[1, 2,]\" // [1, 2,]"])
         ]
     )
