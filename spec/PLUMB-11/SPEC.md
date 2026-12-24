@@ -75,7 +75,7 @@ A configuration that does not read is refused, and with it the run: nothing is j
 - a setting is one its rule does not take, a value of the rule is missing, or its values are ones the rule does not accept;
 - a pattern of source roots matches no folder of the working tree.
 
-Whether the values of a setting are ones the rule accepts, whether a pattern of source roots matches a folder, and whether two configurations give a custom rule one name are asked last, together, when every configuration has been read and none is refused for anything else. A configuration that names a plugin the command is not handed is refused for that, whatever else is wrong in it.
+Whether the values of a setting are of their types and ones the rule accepts, whether a pattern of source roots matches a folder, and whether two configurations give a custom rule one name are asked last, together, when every configuration has been read and none is refused for anything else. A configuration that names a plugin the command is not handed is refused for that, whatever else is wrong in it.
 
 [A refusal](../PLUMB-16/SPEC.md#where-it-goes) names each file that does not read once, with one thing that is wrong in it, in the order of their places.
 

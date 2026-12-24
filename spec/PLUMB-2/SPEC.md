@@ -67,7 +67,7 @@ A rule says one sentence. Two things are two rules where a style could give up o
 
 A finding does not carry the rule's name or its severity. The engine writes them beside it, from the description.
 
-The place of a finding is spelled as a place is, and one that is a path is in the working tree. Its line is one the file there has. A finding that is not so is a fault of whoever wrote the rule, and the command is refused.
+The place of a finding is spelled as a place is, and one that is a path is in the working tree. It has a line only where that is the path of a file with a text, and the line is one the text has. A finding that is not so is a fault of whoever wrote the rule, and the command is refused.
 
 A finding may stand at another place than its subject: a rule about a group of folders points at the line in the file where one of them depends on another.
 

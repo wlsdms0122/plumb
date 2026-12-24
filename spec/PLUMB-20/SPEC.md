@@ -1,6 +1,6 @@
 # PLUMB-20: Plugins
 
-Status: draft
+Status: accepted
 
 ## Summary
 
@@ -36,7 +36,7 @@ A command starts no program but `git` and the plugins it is handed. What a repos
 
 There are three questions: [`describe`](#describe), [`settings`](#settings) and [`judge`](#judge). For each the command starts the plugin once, with no argument, at the root of the repository, or in the folder the command is run in where there is no repository, and in the command's environment without the variables whose names begin with `GIT_`. It writes one JSON object in UTF-8 to the plugin's standard input and closes it. The plugin writes one to its standard output and ends with status 0. Nothing is kept from one question to the next.
 
-Every object of the exchange has `version`, the number `1`, and a question has its name under `question`. A plugin asked in a version or a question it does not know ends with a status other than 0. A key that is not among those given here is passed over, one that may be left out is marked with `?`, and one whose value is `null` counts as left out.
+Every object of the exchange has `version`, the number `1`, and a question has its name under `question`. A plugin asked in a version or a question it does not know ends with a status other than 0. A key that is not among those given here is passed over, and one that may be left out is marked with `?` and counts as left out where its value is `null`.
 
 | key | value, wherever it stands |
 |---|---|
@@ -93,7 +93,11 @@ Asks what the rules find.
 | `source_roots` | an array of the path of each [source root](../PLUMB-10/SPEC.md) |
 | `settings` | an array of `{ rule, folder, enabled?, values? }`, one for each [setting](../PLUMB-11/SPEC.md#a-setting) of a rule of the plugin. `enabled` is there for a setting of that key, and `values`, as in [`settings`](#settings), for one of values |
 
-What stands in `files` is what the rules of the style are judged on, and the plugin judges the same. A rule about the bytes of a file that has no text reads them at its path. Of what the settings say, [the one in force](../PLUMB-12/SPEC.md#the-setting-in-force) at the place of each subject holds for it.
+What stands in `files` is what the rules of the style are judged on, and the plugin judges the same. A rule about the bytes of a file that has no text reads them at its path.
+
+**Note.** Such a file may have changed since the command read it. Handing over the bytes would write out every picture and every film of a repository for each question, and no fix is made in them.
+
+Of what the settings say, [the one in force](../PLUMB-12/SPEC.md#the-setting-in-force) at the place of each subject holds for it.
 
 | key of the answer | value |
 |---|---|
@@ -105,7 +109,7 @@ What stands in `files` is what the rules of the style are judged on, and the plu
 | `read`, `judged` | the counts [the report](../PLUMB-14/SPEC.md#what-each-rule-judged) has for the rule |
 | `findings` | an array of `{ place, line?, message, fix? }`. Those that an [exception](../PLUMB-13/SPEC.md) hides are among them |
 | `fix` | `{ path, edits }`, a [fix](../PLUMB-15/SPEC.md#what-a-fix-is). `edits` is an array of `{ start, end, text }`: `text` stands in place of the run between `start` and `end`, each the number of Unicode scalar values in the text of the file before it |
-| `unread` | an array of `{ place, reason }`: what of the subjects of the rule could not be read |
+| `unread` | an array of `{ place, reason }`: what could not be read of the subjects of the rule and of what they are read from, what the question has under `unread` among it. While there is any, no exception for the rule is [unused](../PLUMB-13/SPEC.md#one-that-hides-nothing) |
 
 What a plugin has unread and unrooted is in the report with what the command has, each once.
 
@@ -124,7 +128,7 @@ The command is refused, and says which plugin and why, where
 
 A plugin that ends otherwise than with status 0 gives the reason itself: the first line of its standard error with something in it other than [white space](../PLUMB-7/SPEC.md#characters), what is not UTF-8 in it replaced by U+FFFD. Where there is none, the reason is `status <n>` or `signal <n>`. What a plugin that ends with status 0 writes to its standard error is passed over.
 
-A question is put to the plugins in the order they are handed over, and the first that does not answer is the one the refusal names, whatever another found or refused.
+A question is put to the plugins in the order they are handed over, and the first that does not answer is the one the refusal names, whatever another found or refused and whatever is wrong in a configuration.
 
 **Note.** The answer does not say where the subject of a finding stands, so the command cannot tell whether a fix edits [the file it may](../PLUMB-15/SPEC.md#what-a-fix-is). That is the plugin's to hold.
 

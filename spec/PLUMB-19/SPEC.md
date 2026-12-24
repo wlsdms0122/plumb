@@ -1,6 +1,6 @@
 # PLUMB-19: Custom rules
 
-Status: draft
+Status: accepted
 
 ## Summary
 
@@ -45,7 +45,7 @@ A custom rule takes [`File`](../PLUMB-8/SPEC.md#what-the-engine-brings). It is a
 
 It has a finding at each [line](../PLUMB-7/SPEC.md#lines) of such a file that the regular expression matches, one however often it matches there, with `message` and no fix.
 
-Its sentence is ``No line of a file at `<path>` matches `<regex>`.``, with `path` as it is written from the root of the repository.
+Its sentence is ``No line of a file at `<path>` matches `<regex>`.``, with `path` as it is written from the root of the repository. Its limitation is `The configuration that writes it is not looked at, and nor is a file that has no text.`
 
 **Note.** The configuration that writes the rule holds lines it finds, since its examples are among them.
 
@@ -59,7 +59,7 @@ It matches a line when it matches any part of it. It is held against the line al
 
 **Note.** `simple` has `\b` stand where a letter, a digit or a `_` meets something else, as most regular expressions have it. The default of `Regex` goes by the words of a language and finds no boundary in `Swift.print`.
 
-**Note.** Which expressions read is the `Regex` of the Swift plumb was built with to say. One that is refused by an older plumb may be read by a newer one.
+**Note.** Which expressions read is for the `Regex` plumb runs with to say, which on macOS is the system's. One that is refused on an older system may be read on a newer one.
 
 ### Its examples
 
