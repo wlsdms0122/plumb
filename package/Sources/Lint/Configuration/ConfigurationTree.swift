@@ -27,7 +27,7 @@ public struct ConfigurationTree: Sendable {
     /// Reads the configurations in `tree`, which has every file, those to pass over included.
     /// - Parameter sources: What has the rules there are whatever the repository holds.
     init(of tree: WorkingTree, sources: [any RuleSource]) throws {
-        let configurations = try Self.configurations(in: tree, rules: sources.flatMap(\.declarations))
+        let configurations = try Self.configurations(in: tree, by: sources)
         let ignored = Set(tree.paths.filter { path in configurations.contains { $0.ignores(path) } })
         let folders = tree.removing(ignored).folders
         let settings = SettingTable(configurations.flatMap { configuration in
@@ -66,7 +66,7 @@ public struct ConfigurationTree: Sendable {
     /// Reads from the root down. One that a configuration above it ignores says nothing, however it is written.
     private static func configurations(
         in tree: WorkingTree,
-        rules: [RuleDeclaration]
+        by sources: [any RuleSource]
     ) throws(ConfigurationTreeError) -> [Configuration] {
         let paths = tree.paths
             .filter { $0.name == Configuration.fileName }
@@ -80,7 +80,7 @@ public struct ConfigurationTree: Sendable {
             guard !isUnderError, !configurations.contains(where: { $0.ignores(path) }) else { continue }
             
             do {
-                configurations.append(try configuration(at: path, in: tree, below: configurations, rules: rules))
+                configurations.append(try configuration(at: path, in: tree, below: configurations, by: sources))
             } catch {
                 errors.append(error)
             }
@@ -94,7 +94,7 @@ public struct ConfigurationTree: Sendable {
         at path: Path,
         in tree: WorkingTree,
         below above: [Configuration],
-        rules: [RuleDeclaration]
+        by sources: [any RuleSource]
     ) throws(ConfigurationError) -> Configuration {
         let file: File?
         do {
@@ -104,10 +104,12 @@ public struct ConfigurationTree: Sendable {
         }
         
         let folder = path.parent ?? .root
+        let rules = sources.flatMap(\.declarations)
         let present = (rules + above.flatMap(\.customRules).map(\.declaration)).filter { folder.isUnder($0.folder) }
         let configuration = try Configuration(
             file ?? File(path: path, text: ""),
-            rules: Dictionary(present.map { ($0.name, $0) }) { first, _ in first }
+            rules: Dictionary(present.map { ($0.name, $0) }) { first, _ in first },
+            plugins: Set(sources.compactMap(\.name))
         )
         let names = configuration.customRules.map(\.declaration.name)
         if let taken = names.first(where: { name in rules.contains { $0.name == name } }) {

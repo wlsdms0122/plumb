@@ -5,7 +5,7 @@
 //  Created by JSilver on 12/24/26.
 //
 
-/// Holds a repository to a style, as the configurations in it have it.
+/// Holds a repository to a style and to the rules of plugins, as the configurations in it have them.
 public struct Linter: Sendable {
     /// What one rule came to.
     private struct Outcome {
@@ -31,9 +31,21 @@ public struct Linter: Sendable {
     public var declarations: [RuleDeclaration] { sources.flatMap(\.declarations) }
     
     // MARK: - Initializer
-    public init(style: Style) throws(StyleError) {
+    /// Throws where `style` is none, two of `plugins` have one name, or two rules have.
+    public init(style: Style, plugins: [any RuleSource] = []) throws {
+        var names: Set<RuleName> = []
+        if let name = plugins.compactMap(\.name).first(where: { !names.insert($0).inserted }) {
+            throw RuleSourceError.duplicateName(name)
+        }
+        
+        let sources = [try StyleSource(style)] + plugins
+        var rules: Set<RuleName> = []
+        if let rule = sources.flatMap(\.declarations).map(\.name).first(where: { !rules.insert($0).inserted }) {
+            throw RuleSourceError.duplicateRule(rule)
+        }
+        
         self.languages = style.languages
-        self.sources = [try StyleSource(style)]
+        self.sources = sources
     }
     
     // MARK: - Public

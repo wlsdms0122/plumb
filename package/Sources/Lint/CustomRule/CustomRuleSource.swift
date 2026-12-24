@@ -10,6 +10,7 @@ struct CustomRuleSource: RuleSource {
     // MARK: - Property
     private let rules: [CustomRule]
     
+    var name: RuleName? { nil }
     var declarations: [RuleDeclaration] { rules.map(\.declaration) }
     
     // MARK: - Initializer

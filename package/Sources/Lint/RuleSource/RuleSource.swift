@@ -7,6 +7,8 @@
 
 /// Where some of the rules of a run come from. Nothing that asks one knows which kind it is.
 public protocol RuleSource: Sendable {
+    /// What a configuration asks for it by, or none where it is there unasked.
+    var name: RuleName? { get }
     /// Its rules. No two have one name.
     var declarations: [RuleDeclaration] { get }
     

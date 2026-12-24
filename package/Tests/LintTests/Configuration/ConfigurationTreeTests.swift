@@ -157,6 +157,49 @@ struct ConfigurationTreeTests {
         #expect(error?.errors.map(\.description) == expected)
     }
     
+    @Test("A plugin that any configuration asks for is there, and one that none asks for may be")
+    func asksForPlugins() throws {
+        // Given
+        let tree = tree([
+            "plumb.toml": "plugins = [\"one\"]",
+            "a/plumb.toml": "plugins = [\"two\", \"one\"]\nrules.second = { enabled = true }"
+        ])
+        let plugins = [("one", "first"), ("two", "second"), ("three", "third")].map { name, rule in
+            ToySource(RuleName(name), rule: RuleName(rule))
+        }
+        
+        // When
+        let sut = try ConfigurationTree(of: tree, sources: sources + plugins)
+        
+        // Then
+        #expect(sut.declarations.map(\.name).suffix(3) == ["first", "second", "third"])
+    }
+    
+    @Test("A configuration that asks for a plugin that is not handed over is refused for that before all else")
+    func refusesMissingPlugin() {
+        // Given
+        let tree = tree([
+            "a/plumb.toml": "ruels = {}\nplugins = [1, \"one\", \"two\"]\nrules.second = { enabled = true }",
+            "b/plumb.toml": "plugins = \"one\"",
+            "c/plumb.toml": "plugins = [\"one\", 1]",
+            "d/plumb.toml": "rules.second = { enabled = true }"
+        ])
+        let sut = ConfigurationTree.self
+        
+        // When
+        let error = #expect(throws: ConfigurationTreeError.self) {
+            try sut.init(of: tree, sources: sources + [ToySource("one", rule: "first")])
+        }
+        
+        // Then
+        #expect(error?.errors.map(\.description) == [
+            "a/plumb.toml: `plugins[2]`: the plugin `two` is not handed over",
+            "b/plumb.toml: `plugins`: it is an array and not string",
+            "c/plumb.toml: `plugins[1]`: it is a string and not integer",
+            "d/plumb.toml: `rules.second`: there is no rule `second`"
+        ])
+    }
+    
     @Test("The files that patterns match are ignored, each from its own folder")
     func ignoresFiles() throws {
         // Given

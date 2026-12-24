@@ -403,6 +403,58 @@ struct LinterTests {
         #expect(report.judgements.last?.read == 4)
     }
     
+    @Test("What a plugin finds, has unread and has unrooted is in the report with the rest, each once")
+    func judgesWithPlugins() throws {
+        // Given
+        let contents = contents([
+            "plumb.toml": "exceptions = [{ rule = \"first\", path = \"b.toy\", reason = \"It is a test.\" }]",
+            "a.toy": "bad",
+            "b.toy": "good"
+        ])
+        let failure = ReadFailure(place: .path("c"), reason: "shut")
+        let plugins = [
+            ToySource(
+                "one",
+                rule: "first",
+                findings: ["a.toy", "b.toy"],
+                unread: [failure],
+                unrooted: ["a.toy", "plumb.toml"]
+            ),
+            ToySource("two", rule: "second", unread: [failure], unrooted: ["plumb.toml"])
+        ]
+        let sut = try Linter(style: Style(languages: [ToyLanguage()], rules: [WordBan.self]), plugins: plugins)
+        
+        // When
+        let report = try sut.report(on: contents)
+        
+        // Then
+        #expect(report.diagnostics.map(\.rule) == ["first", "word-ban"])
+        #expect(report.unread == [failure])
+        #expect(report.unrooted == ["a.toy", "b.toy", "plumb.toml"])
+        #expect(report.judgements.map(\.rule) == ["first", "second", "word-ban"])
+        #expect(report.judgements.map(\.hidden) == [1, 0, 0])
+        #expect(report.unused.isEmpty)
+    }
+    
+    @Test("Two plugins of one name are refused, and so are two rules", arguments: [
+        ("one", "second", "two plugins are named `one`"),
+        ("two", "first", "two rules of the run are named `first`"),
+        ("two", "word-ban", "two rules of the run are named `word-ban`")
+    ] as [(RuleName, RuleName, String)])
+    func refusesSharedName(plugin: RuleName, rule: RuleName, reason: String) {
+        // Given
+        let style = Style(languages: [], rules: [WordBan.self])
+        let sut = Linter.self
+        
+        // When
+        let error = #expect(throws: RuleSourceError.self) {
+            try sut.init(style: style, plugins: [ToySource("one", rule: "first"), ToySource(plugin, rule: rule)])
+        }
+        
+        // Then
+        #expect(error?.description == reason)
+    }
+    
     @Test("A fix that is none is refused, and with it the run", arguments: [
         ("none", "it has no edits"),
         ("otherFile", "it edits plumb.toml and not the file it is about"),

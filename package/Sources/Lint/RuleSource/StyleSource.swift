@@ -11,6 +11,8 @@ public struct StyleSource: RuleSource {
     public let declarations: [RuleDeclaration]
     private let rules: [any Rule.Type]
     
+    public var name: RuleName? { nil }
+    
     // MARK: - Initializer
     /// Throws where the list of rules and languages is no style.
     public init(_ style: Style) throws(StyleError) {

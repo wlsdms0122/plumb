@@ -22,8 +22,12 @@ public struct Configuration: Sendable {
     var folder: Path { path.parent ?? .root }
     
     // MARK: - Initializer
-    /// Reads `file`, which `rules` are there for beside those it writes.
-    init(_ file: File, rules: [RuleName: RuleDeclaration]) throws(ConfigurationError) {
+    /// Reads `file`, which `rules` are there for beside those it writes, and which may ask for `plugins`.
+    init(
+        _ file: File,
+        rules: [RuleName: RuleDeclaration],
+        plugins: Set<RuleName> = []
+    ) throws(ConfigurationError) {
         guard let text = file.text else {
             throw ConfigurationError(path: file.path, reason: "it is not UTF-8")
         }
@@ -36,6 +40,8 @@ public struct Configuration: Sendable {
         }
         
         do {
+            // Without its plugins the rest of the file may only look wrong.
+            try Self.validatePlugins(in: document, among: plugins)
             try self.init(document, at: file.path, rules: rules)
         } catch {
             throw ConfigurationError(path: file.path, reason: error.description)
@@ -48,8 +54,9 @@ public struct Configuration: Sendable {
         rules: [RuleName: RuleDeclaration]
     ) throws(ValueError) {
         let folder = path.parent ?? .root
-        let keys: Set = ["ignored", "source_roots", "rules", "exceptions", "custom_rules"]
+        let keys: Set = ["ignored", "source_roots", "rules", "exceptions", "custom_rules", "plugins"]
         let table = try ValueTable(document, at: "", keys: keys)
+        _ = try table.strings("plugins")
         let customRules = try Self.customRules(table["custom_rules"] ?? .table([:]), at: path)
         let rules = rules.merging(customRules.map { ($0.declaration.name, $0.declaration) }) { $1 }
         
@@ -78,6 +85,15 @@ public struct Configuration: Sendable {
     }
     
     // MARK: - Private
+    /// Throws where `document` asks for a plugin that is none of `names`. What else is wrong with it is not looked at.
+    private static func validatePlugins(in document: Value, among names: Set<RuleName>) throws(ValueError) {
+        guard case let .table(entries) = document, case let .array(elements) = entries["plugins"] else { return }
+        
+        for case let (index, .string(name)) in elements.enumerated() where !names.contains(RuleName(name)) {
+            throw .invalidValue(key: "plugins[\(index)]", reason: "the plugin `\(name)` is not handed over")
+        }
+    }
+    
     /// The patterns of files or folders under `key`.
     private static func patterns(_ key: String, in table: ValueTable) throws(ValueError) -> [Pattern] {
         var patterns: [Pattern] = []
