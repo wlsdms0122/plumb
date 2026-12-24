@@ -39,47 +39,53 @@ public struct ChildProcess {
     // MARK: - Public
     /// Throws where the program does not start.
     public func run() throws -> ChildProcessResult {
-        let exchange = FileManager.default.temporaryDirectory.appending(path: "plumb-\(UUID().uuidString)")
-        // What is handed over may be nobody else's to read.
-        try FileManager.default.createDirectory(
-            at: exchange,
-            withIntermediateDirectories: true,
-            attributes: [.posixPermissions: 0o700]
-        )
-        
-        defer { try? FileManager.default.removeItem(at: exchange) }
-        
         // A pipe holds little. A program that fills the one nobody reads yet would wait without end, and one that ends
         // before it has read all of its own would end this process too.
-        let input = exchange.appending(path: "input")
-        let output = exchange.appending(path: "output")
-        let error = exchange.appending(path: "error")
-        for (file, bytes) in [(input, self.input), (output, Data()), (error, Data())] {
-            try bytes.write(to: file)
-        }
+        let input = try temporaryFile()
+        let output = try temporaryFile()
+        let error = try temporaryFile()
+        defer { [input, output, error].forEach { try? $0.close() } }
         
+        try input.write(contentsOf: self.input)
+        try input.seek(toOffset: 0)
         let ending = try ending(of: start(reading: input, writing: output, error))
         
         return ChildProcessResult(
-            output: try Data(contentsOf: output),
-            error: try Data(contentsOf: error),
+            output: try bytes(of: output),
+            error: try bytes(of: error),
             ending: ending
         )
     }
     
     // MARK: - Private
+    /// An empty file that is in no folder. The system takes it away with the last process that has it open, however
+    /// that one ends.
+    private func temporaryFile() throws -> FileHandle {
+        var name = Array("\(path(of: FileManager.default.temporaryDirectory))/plumb-XXXXXX".utf8CString)
+        let descriptor = mkostemp(&name, O_CLOEXEC)
+        guard descriptor != -1 else { throw systemError(errno) }
+        
+        let file = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        guard unlink(name) == 0 else { throw systemError(errno) }
+        
+        return file
+    }
+    
+    /// All that is in `file`.
+    private func bytes(of file: FileHandle) throws -> Data {
+        try file.seek(toOffset: 0)
+        
+        return try file.readToEnd() ?? Data()
+    }
+    
     /// Starts the program with these files for its input, its output and its error, and says which process it is.
-    private func start(reading input: URL, writing output: URL, _ error: URL) throws -> pid_t {
+    private func start(reading input: FileHandle, writing output: FileHandle, _ error: FileHandle) throws -> pid_t {
         var actions: posix_spawn_file_actions_t?
         try check(posix_spawn_file_actions_init(&actions))
         defer { posix_spawn_file_actions_destroy(&actions) }
         
-        for (descriptor, file, mode) in [
-            (STDIN_FILENO, input, O_RDONLY),
-            (STDOUT_FILENO, output, O_WRONLY),
-            (STDERR_FILENO, error, O_WRONLY)
-        ] {
-            try check(posix_spawn_file_actions_addopen(&actions, descriptor, path(of: file), mode, 0))
+        for (file, descriptor) in [(input, STDIN_FILENO), (output, STDOUT_FILENO), (error, STDERR_FILENO)] {
+            try check(posix_spawn_file_actions_adddup2(&actions, file.fileDescriptor, descriptor))
         }
         if let folder {
             try check(posix_spawn_file_actions_addchdir_np(&actions, path(of: folder)))

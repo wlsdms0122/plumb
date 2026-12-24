@@ -85,6 +85,24 @@ struct ChildProcessTests {
         #expect(group == String(getpgrp()))
     }
     
+    @Test("What is handed over and written is in no folder while a program runs, so nothing is left however that ends")
+    func leavesNothing() throws {
+        // Given
+        let names = "/usr/bin/stat -f %l"
+        let sut = ChildProcess(
+            URL(filePath: "/bin/sh"),
+            arguments: ["-c", "cat; \(names); \(names) <&1; \(names) <&2"],
+            environment: [:],
+            input: Data("good\n".utf8)
+        )
+        
+        // When
+        let result = try sut.run()
+        
+        // Then
+        #expect(String(decoding: result.output, as: UTF8.self) == "good\n0\n0\n0\n")
+    }
+    
     @Test("What else this process has open is not handed on")
     func keepsDescriptors() throws {
         // Given
