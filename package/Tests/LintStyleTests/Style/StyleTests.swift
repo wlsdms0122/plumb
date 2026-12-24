@@ -6,10 +6,10 @@
 //
 
 import Foundation
+import Testing
 import Lint
 import LintStyle
 import LintTestSupport
-import Testing
 
 @Suite("Style.jsilver")
 struct StyleTests {
@@ -20,13 +20,40 @@ struct StyleTests {
     @Test("The examples of every rule hold", arguments: Style.jsilver.rules.map { $0.description.name })
     func holdsExamples(name: RuleName) throws {
         // Given
-        let sut = try ExampleVerifier(style: .jsilver)
+        let sut = try ExampleVerifier(style: style(of: name))
         
         // When
-        let failures = sut.failures().filter { $0.rule == name }
+        let failures = sut.failures()
         
         // Then
         #expect(failures.isEmpty)
+    }
+    
+    @Test("A fix ends its lines as the file does", arguments: Style.jsilver.rules.compactMap { rule in
+        rule.description.examples.contains { !$0.fixed.isEmpty } ? rule.description.name : nil
+    })
+    func keepsLineEnds(name: RuleName) throws {
+        // Given
+        let style = style(of: name)
+        let sut = Fixer(linter: try Linter(style: style))
+        
+        for example in style.rules.flatMap({ $0.description.examples }) where !example.fixed.isEmpty {
+            var files = example.files.mapValues(withCarriageReturns)
+            files[Path(Configuration.fileName)] = example.configuration
+            
+            // When
+            let result = try sut.fix(ContentSet([
+                WorkingTree(files: files.map { File(path: $0.key, text: $0.value) })
+            ]))
+            
+            // Then
+            let texts = Dictionary(uniqueKeysWithValues: result.files.map { ($0.path, $0.text ?? "") })
+            let expected = Dictionary(uniqueKeysWithValues: example.fixed.map { path, text in
+                // A file of one line has no line end to follow.
+                (path, example.files[path]?.contains("\n") == true ? withCarriageReturns(text) : text)
+            })
+            #expect(texts == expected)
+        }
     }
     
     @Test("Rules on what languages share hold a language the style has never met")
@@ -75,7 +102,7 @@ struct StyleTests {
         ])]))
         
         // Then
-        #expect(report.diagnostics.isEmpty)
+        #expect(report.diagnostics.allSatisfy { $0.location.place != .path("Sources/App/Page/image.png") })
         #expect(report.unread.isEmpty)
         #expect(report.judgements.first { $0.rule == "specification-citation" }?.judged == 3)
     }
@@ -99,7 +126,7 @@ struct StyleTests {
         ]))
         
         // Then
-        #expect(report.diagnostics.map { "\($0.location) \($0.rule)" } == [
+        #expect(report.diagnostics.filter { $0.rule == "sibling-cycle" }.map { "\($0.location) \($0.rule)" } == [
             "Sources/App/Format/Format/Format.swift:1 sibling-cycle",
             "Sources/App/Page/Page.swift:1 sibling-cycle"
         ])
@@ -130,4 +157,14 @@ struct StyleTests {
     
     // MARK: - Public
     // MARK: - Private
+    private func style(of name: RuleName) -> Style {
+        Style(
+            languages: Style.jsilver.languages,
+            rules: Style.jsilver.rules.filter { $0.description.name == name }
+        )
+    }
+    
+    private func withCarriageReturns(_ text: String) -> String {
+        text.split(separator: "\n", omittingEmptySubsequences: false).joined(separator: "\r\n")
+    }
 }

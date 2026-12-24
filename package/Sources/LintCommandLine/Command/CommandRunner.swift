@@ -67,7 +67,7 @@ public struct CommandRunner: Sendable {
             )
         }
         
-        let arguments = try Arguments(rest, options: command.options)
+        let arguments = try ArgumentList(rest, options: command.options)
         
         return try command.run(arguments, linter: Linter(style: style), in: folder)
     }

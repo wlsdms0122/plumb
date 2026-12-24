@@ -20,5 +20,5 @@ protocol Command: Sendable {
     var options: Set<String> { get }
     
     /// Runs it by the style of `linter` from `folder`, the one the shell is in.
-    func run(_ arguments: Arguments, linter: Linter, in folder: URL) throws -> CommandResult
+    func run(_ arguments: ArgumentList, linter: Linter, in folder: URL) throws -> CommandResult
 }

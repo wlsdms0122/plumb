@@ -12,10 +12,12 @@ final class SwiftTypeCollector: SyntaxVisitor {
     // MARK: - Property
     private(set) var types: [SwiftType] = []
     private let file: SwiftFile
+    private let table: TypeTable
     
     // MARK: - Initializer
-    init(file: SwiftFile) {
+    init(file: SwiftFile, table: TypeTable) {
         self.file = file
+        self.table = table
         super.init(viewMode: .sourceAccurate)
     }
     
@@ -48,7 +50,14 @@ final class SwiftTypeCollector: SyntaxVisitor {
         _ declaration: DeclSyntax,
         _ members: MemberBlockSyntax
     ) -> SyntaxVisitorContinueKind {
-        types.append(SwiftType(name: name, kind: kind, file: file, declaration: declaration, members: members))
+        types.append(SwiftType(
+            name: name,
+            kind: kind,
+            file: file,
+            declaration: declaration,
+            memberBlock: members,
+            table: table
+        ))
         
         return .visitChildren
     }

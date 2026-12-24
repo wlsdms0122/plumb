@@ -18,7 +18,7 @@ struct CheckCommand: Command {
     
     // MARK: - Initializer
     // MARK: - Public
-    func run(_ arguments: Arguments, linter: Linter, in folder: URL) throws -> CommandResult {
+    func run(_ arguments: ArgumentList, linter: Linter, in folder: URL) throws -> CommandResult {
         let project = try Project(around: folder)
         let paths = try arguments.operands.map(project.path)
         let report = try linter.report(on: project.contents).narrowed(to: paths)

@@ -12,9 +12,15 @@ struct MarkOrder: Rule {
     // MARK: - Property
     static let description = RuleDescription(
         name: "mark-order",
-        sentence: "The marks of a type are among those of `order`, in that order, each once.",
+        sentence: """
+            The marks of a type are `Property`, `Initializer`, `Lifecycle`, `Test`, `Public` and `Private`, in that \
+            order, each once.
+            """,
         reason: "Every type is read the same way: what it holds, how it is made, what it offers, how it does it.",
-        limitation: "It reads the marks, not whether a member is under the right one. An extension is not looked at.",
+        limitation: """
+            It reads the marks, not whether a member is under the right one. An extension is not looked at, nor is a \
+            type that has marks for nothing.
+            """,
         severity: .error,
         examples: [
             Example(
@@ -56,20 +62,20 @@ struct MarkOrder: Rule {
                         // MARK: - Public
                         // MARK: - Private
                     }
-                    """
+                    """,
+                "Sources/App/Page/Paging.swift": "protocol Paging {\n    // MARK: - Event\n    func open()\n}"
             ])
         ]
     )
     
-    static let standard: MarkOrder? = MarkOrder(
-        order: ["Property", "Initializer", "Lifecycle", "Test", "Public", "Private"]
-    )
-    
-    let order: [String]
+    static let standard: MarkOrder? = MarkOrder()
     
     // MARK: - Initializer
     // MARK: - Public
     func findings(in type: SwiftType) -> [Finding] {
+        guard !MarkUse(of: type).isNeedless else { return [] }
+        
+        let order = MarkName.allCases.map(\.rawValue)
         var last: (place: Int, name: String)?
         
         return type.marks.compactMap { mark in

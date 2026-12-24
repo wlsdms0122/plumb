@@ -11,7 +11,7 @@ struct CommentLength: Rule {
     // MARK: - Property
     static let description = RuleDescription(
         name: "comment-length",
-        sentence: "A comment has no more than `limit` lines.",
+        sentence: "A comment has no more than five lines.",
         reason: """
             A comment says what the code cannot: a fact it does not show, or why it has to be so. That is short. A \
             long one mostly tells how the code came to be, or repeats it.
@@ -38,11 +38,6 @@ struct CommentLength: Rule {
                 ],
                 findings: [Location("Sources/App/Page/Page.swift", line: 2)]
             ),
-            Example(
-                ["Sources/App/Page/Page.swift": "let width = 1\n\n// In points.\n// Never zero.\nlet height = 1"],
-                configuration: "[rules.comment-length]\nlimit = 1",
-                findings: [Location("Sources/App/Page/Page.swift", line: 3)]
-            ),
             Example([
                 "Sources/App/Page/Page.swift": """
                     //
@@ -58,28 +53,31 @@ struct CommentLength: Rule {
                     /// is stored.
                     // MARK: - Page
                     // It is made anew
-                    // for each turn.
+                    // for each turn,
+                    // and is let go
+                    // of with it. No
+                    // two are one.
                     struct Page {}
                     """
             ])
         ]
     )
     
-    static let standard: CommentLength? = CommentLength(limit: 5)
+    static let standard: CommentLength? = CommentLength()
     
     /// The most lines a comment has.
-    let limit: Int
+    private static let limit = 5
     
     // MARK: - Initializer
     // MARK: - Public
     func findings(in file: SourceFile) -> [Finding] {
         file.comments
-            .filter { $0.line > 1 && $0.lines.count > limit }
+            .filter { $0.line > 1 && $0.lines.count > Self.limit }
             .map { comment in
                 Finding(
                     Location(file.path, line: comment.line),
                     """
-                    \(comment.lines.count) lines of comment; keep what the code cannot say, in \(limit) or fewer, \
+                    \(comment.lines.count) lines of comment; keep what the code cannot say, in \(Self.limit) or fewer, \
                     and leave its history to the commits
                     """
                 )

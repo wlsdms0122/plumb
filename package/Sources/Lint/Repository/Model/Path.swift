@@ -6,7 +6,10 @@
 //
 
 /// A file or a folder of a repository, by the names on the way to it from the root: `package/Sources/Lint`.
-public struct Path: Hashable, Comparable, Sendable, CustomStringConvertible {
+///
+/// It is coded as a string, spelled as everywhere, from the folder its document stands in, and names something under
+/// that folder.
+public struct Path: Hashable, Comparable, Codable, Sendable, CustomStringConvertible {
     // MARK: - Property
     public static let root = Path("")
     
@@ -52,11 +55,31 @@ public struct Path: Hashable, Comparable, Sendable, CustomStringConvertible {
         self.init(joined: text.split(separator: "/").filter { $0 != "." }.joined(separator: "/"))
     }
     
+    public init(from decoder: any Decoder) throws {
+        let text = try decoder.singleValueContainer().decode(String.self)
+        guard Path(text).text == text, !text.split(separator: "/").contains("..") else {
+            throw DecodingError.dataCorrupted(DecodingError.Context(
+                codingPath: decoder.codingPath,
+                debugDescription: "`\(text)` is no path under the folder of the configuration"
+            ))
+        }
+        
+        self = (decoder.userInfo[.folder] as? Path ?? .root).appending(text)
+    }
+    
     private init(joined: String) {
         self.joined = joined
     }
     
     // MARK: - Public
+    public func encode(to encoder: any Encoder) throws {
+        let folder = encoder.userInfo[.folder] as? Path ?? .root
+        let names = isUnder(folder) ? names.dropFirst(folder.names.count) : names[...]
+        
+        var container = encoder.singleValueContainer()
+        try container.encode(Path(names.joined(separator: "/")).text)
+    }
+    
     /// By their bytes in UTF-8.
     public static func < (left: Path, right: Path) -> Bool {
         left.text.utf8.lexicographicallyPrecedes(right.text.utf8)

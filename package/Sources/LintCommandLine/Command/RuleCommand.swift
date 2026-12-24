@@ -18,7 +18,7 @@ struct RuleCommand: Command {
     
     // MARK: - Initializer
     // MARK: - Public
-    func run(_ arguments: Arguments, linter: Linter, in folder: URL) throws -> CommandResult {
+    func run(_ arguments: ArgumentList, linter: Linter, in folder: URL) throws -> CommandResult {
         let output = RuleOutput()
         guard let name = arguments.operands.first else {
             return CommandResult(output: output.list(of: linter.style.rules), status: .clean)
