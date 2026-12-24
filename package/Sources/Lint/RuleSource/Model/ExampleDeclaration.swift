@@ -19,6 +19,14 @@ public struct ExampleDeclaration: Sendable {
     public let fixed: [Path: String]
     
     // MARK: - Initializer
+    init(files: [Path: String], findings: [Location] = []) {
+        self.files = files
+        self.contents = []
+        self.configuration = nil
+        self.findings = findings
+        self.fixed = [:]
+    }
+    
     init(_ example: Example) {
         files = example.files
         contents = example.contents.map { String(describing: $0) }

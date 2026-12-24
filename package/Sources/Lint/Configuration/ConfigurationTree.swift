@@ -39,10 +39,10 @@ public struct ConfigurationTree: Sendable {
         let valueErrors = try sources.flatMap { try $0.refusals(of: settings) }.map { refusal in
             ConfigurationError(path: Configuration.path(in: refusal.folder), reason: refusal.reason)
         }
-        let errors = valueErrors + rootErrors
+        let errors = valueErrors + rootErrors + Self.nameErrors(in: configurations)
         guard errors.isEmpty else { throw ConfigurationTreeError(errors) }
         
-        self.sources = sources
+        self.sources = sources + [CustomRuleSource(configurations.flatMap(\.customRules))]
         self.configurations = configurations.sorted { $0.path < $1.path }
         self.ignored = ignored
         self.ignoredFolders = tree.folders.subtracting(folders)
@@ -80,7 +80,7 @@ public struct ConfigurationTree: Sendable {
             guard !isUnderError, !configurations.contains(where: { $0.ignores(path) }) else { continue }
             
             do {
-                configurations.append(try configuration(at: path, in: tree, rules: rules))
+                configurations.append(try configuration(at: path, in: tree, below: configurations, rules: rules))
             } catch {
                 errors.append(error)
             }
@@ -93,6 +93,7 @@ public struct ConfigurationTree: Sendable {
     private static func configuration(
         at path: Path,
         in tree: WorkingTree,
+        below above: [Configuration],
         rules: [RuleDeclaration]
     ) throws(ConfigurationError) -> Configuration {
         let file: File?
@@ -103,12 +104,30 @@ public struct ConfigurationTree: Sendable {
         }
         
         let folder = path.parent ?? .root
-        let present = rules.filter { folder.isUnder($0.folder) }.map { ($0.name, $0) }
-        
-        return try Configuration(
+        let present = (rules + above.flatMap(\.customRules).map(\.declaration)).filter { folder.isUnder($0.folder) }
+        let configuration = try Configuration(
             file ?? File(path: path, text: ""),
-            rules: Dictionary(present) { first, _ in first }
+            rules: Dictionary(present.map { ($0.name, $0) }) { first, _ in first }
         )
+        let names = configuration.customRules.map(\.declaration.name)
+        if let taken = names.first(where: { name in rules.contains { $0.name == name } }) {
+            throw ConfigurationError(path: path, reason: "`custom_rules.\(taken)`: another rule has the name")
+        }
+        
+        return configuration
+    }
+    
+    /// The configurations that write a custom rule of a name that another writes one of too.
+    private static func nameErrors(in configurations: [Configuration]) -> [ConfigurationError] {
+        let writers = configurations.flatMap { configuration in
+            configuration.customRules.map { (name: $0.declaration.name, configuration: configuration.path) }
+        }
+        
+        return Dictionary(grouping: writers, by: \.name).values.filter { $0.count > 1 }.joined().map { writer in
+            let reason = "`custom_rules.\(writer.name)`: another configuration has a rule of the name"
+            
+            return ConfigurationError(path: writer.configuration, reason: reason)
+        }
     }
     
     /// The folders that the patterns match, and the configurations with one that matches none.

@@ -17,11 +17,12 @@ public struct Configuration: Sendable {
     let sourceRoots: [Pattern]
     let settings: [RuleName: Setting]
     let exceptions: [Exception]
+    let customRules: [CustomRule]
     
     var folder: Path { path.parent ?? .root }
     
     // MARK: - Initializer
-    /// Reads `file`, which `rules` are there for.
+    /// Reads `file`, which `rules` are there for beside those it writes.
     init(_ file: File, rules: [RuleName: RuleDeclaration]) throws(ConfigurationError) {
         guard let text = file.text else {
             throw ConfigurationError(path: file.path, reason: "it is not UTF-8")
@@ -47,7 +48,10 @@ public struct Configuration: Sendable {
         rules: [RuleName: RuleDeclaration]
     ) throws(ValueError) {
         let folder = path.parent ?? .root
-        let table = try ValueTable(document, at: "", keys: ["ignored", "source_roots", "rules", "exceptions"])
+        let keys: Set = ["ignored", "source_roots", "rules", "exceptions", "custom_rules"]
+        let table = try ValueTable(document, at: "", keys: keys)
+        let customRules = try Self.customRules(table["custom_rules"] ?? .table([:]), at: path)
+        let rules = rules.merging(customRules.map { ($0.declaration.name, $0.declaration) }) { $1 }
         
         var exceptions: [Exception] = []
         for (path, value) in try table.elements("exceptions") {
@@ -59,6 +63,7 @@ public struct Configuration: Sendable {
         self.sourceRoots = try Self.patterns("source_roots", in: table)
         self.settings = try Self.settings(table["rules"] ?? .table([:]), rules: rules)
         self.exceptions = exceptions
+        self.customRules = customRules
     }
     
     // MARK: - Public
@@ -85,6 +90,19 @@ public struct Configuration: Sendable {
         }
         
         return patterns
+    }
+    
+    private static func customRules(_ value: Value, at path: Path) throws(ValueError) -> [CustomRule] {
+        guard case let .table(entries) = value else {
+            throw .invalidValue(key: "custom_rules", reason: "it is a table and not \(value.type)")
+        }
+        
+        var rules: [CustomRule] = []
+        for (name, value) in entries.sorted(by: { $0.key < $1.key }) {
+            rules.append(try CustomRule(value, named: name, at: path))
+        }
+        
+        return rules
     }
     
     private static func settings(

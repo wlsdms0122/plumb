@@ -20,6 +20,25 @@ public struct RuleDeclaration: Sendable {
     public let folder: Path
     
     // MARK: - Initializer
+    /// A rule without values.
+    init(
+        name: RuleName,
+        sentence: String,
+        reason: String,
+        severity: Severity,
+        examples: [ExampleDeclaration],
+        folder: Path
+    ) {
+        self.name = name
+        self.sentence = sentence
+        self.reason = reason
+        self.limitation = nil
+        self.severity = severity
+        self.form = SettingForm()
+        self.examples = examples
+        self.folder = folder
+    }
+    
     init(_ rule: any Rule.Type) throws(StyleError) {
         let description = rule.description
         name = description.name

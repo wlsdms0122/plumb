@@ -24,6 +24,12 @@ struct SettingTable: Sendable {
         entries[rule]?.first { place.isUnder($0.folder) }
     }
     
+    func isDisabled(_ rule: RuleName, at place: Place) -> Bool {
+        guard case .disabled = entry(of: rule, at: place)?.setting else { return false }
+        
+        return true
+    }
+    
     /// The values that are given to `rule`, by the folder of the configuration that gives them.
     func values(of rule: RuleName) -> [Path: SettingDocument] {
         Dictionary(uniqueKeysWithValues: (entries[rule] ?? []).compactMap { entry in

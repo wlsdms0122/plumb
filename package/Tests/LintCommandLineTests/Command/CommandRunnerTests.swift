@@ -15,6 +15,16 @@ import Testing
 struct CommandRunnerTests {
     // MARK: - Property
     private static let configuration = "source_roots = [\"Sources/*\"]\n"
+    private static let customRule = """
+        [custom_rules.no-print]
+        severity = "error"
+        path = "**"
+        regex = "print"
+        message = "log it"
+        reason = "It is a test."
+        found_in = ["print(1)"]
+        not_found_in = ["log(1)"]
+        """
     private let sut = CommandRunner(name: "tool", style: Style(languages: [ToyLanguage()], rules: [WordBan.self]))
     
     // MARK: - Initializer
@@ -359,6 +369,63 @@ struct CommandRunnerTests {
         // Then
         #expect(result.output.hasSuffix("\n\n\(expected)"))
         #expect(result.status == .clean)
+    }
+    
+    @Test("The rules a configuration writes are listed and shown, with the setting where they are there")
+    func showsCustomRules() throws {
+        // Given
+        let repository = try repository(["a/plumb.toml": Self.customRule, "a/b/a.txt": "", "b/a.txt": ""])
+        
+        // When
+        let list = sut.run(["rule"], in: repository.folder)
+        let rule = sut.run(["rule", "no-print"], in: repository.folder)
+        let settings = ["a/b", "b"].map { sut.run(["rule", "no-print", $0], in: repository.folder) }
+        
+        // Then
+        #expect(list.output == """
+            no-print: error: No line of a file at `a/**` matches `print`.
+            word-ban: error: No line has the word.
+
+            """)
+        #expect(rule.output == """
+            no-print (error)
+
+            No line of a file at `a/**` matches `print`.
+
+            Reason: It is a test.
+
+            Found in:
+                a/**
+                    print(1)
+                found at a/**:1
+
+            Nothing is found in:
+                a/**
+                    log(1)
+
+            """)
+        #expect(settings.map { String($0.output.dropFirst(rule.output.count)) } == [
+            "\nAt a/b no configuration sets it, and it has its standard.\n",
+            "\nNothing is judged at b: the rule is there where a/plumb.toml holds.\n"
+        ])
+        #expect(([list, rule] + settings).allSatisfy { $0.status == .clean })
+    }
+    
+    @Test("The configurations are read for every rule at once and for one the style does not have", arguments: [
+        (["rule"], CommandStatus.incomplete),
+        (["rule", "no-print"], .incomplete),
+        (["rule", "word-ban"], .clean)
+    ])
+    func readsConfigurationsForRules(words: [String], status: CommandStatus) throws {
+        // Given
+        let repository = try repository(["plumb.toml": "ruels = {}"])
+        
+        // When
+        let result = sut.run(words, in: repository.folder)
+        
+        // Then
+        #expect(result.status == status)
+        #expect(result.error == (status == .clean ? "" : "tool: plumb.toml: there is no key `ruels`\n"))
     }
     
     @Test("Help is told of the tool and of each command", arguments: [

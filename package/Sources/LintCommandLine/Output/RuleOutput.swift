@@ -34,8 +34,14 @@ struct RuleOutput {
     }
     
     /// The setting `configurations` have in force at `path`, or what holds where none gives one. Where the place is
-    /// ignored it comes to nothing.
+    /// ignored, or the rule is not there, it comes to nothing.
     func text(of rule: RuleDeclaration, at path: Path, in configurations: ConfigurationTree) -> String {
+        guard path.isUnder(rule.folder) else {
+            let writer = rule.folder.appending(Configuration.fileName)
+            
+            return lines(["Nothing is judged at \(path): the rule is there where \(writer) holds."])
+        }
+        
         let isIgnored = configurations.isIgnored(path)
         let ending = isIgnored ? ["Nothing is judged there: it is ignored."] : []
         guard let (setting, configuration) = configurations.setting(of: rule.name, at: .path(path)) else {

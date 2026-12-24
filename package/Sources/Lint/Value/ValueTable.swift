@@ -60,6 +60,28 @@ struct ValueTable {
         return reason
     }
     
+    /// The string under `key`, which is one line with something in it other than white space.
+    func line(_ key: String) throws(ValueError) -> String {
+        let line = try string(key)
+        guard line.contains(where: { !$0.isWhiteSpace }) else {
+            throw .invalidValue(key: path(of: key), reason: "there is nothing in it")
+        }
+        
+        return try self.line(line, at: path(of: key))
+    }
+    
+    /// The strings in the array under `key`, which the table has, each one line and with its own path.
+    func lines(_ key: String) throws(ValueError) -> [(path: String, text: String)] {
+        guard entries[key] != nil else { throw .keyNotFound(path(of: key)) }
+        
+        var lines: [(path: String, text: String)] = []
+        for (path, text) in try strings(key) {
+            lines.append((path, try line(text, at: path)))
+        }
+        
+        return lines
+    }
+    
     /// The strings in the array under `key`, each with its own path. None where the table does not have it.
     func strings(_ key: String) throws(ValueError) -> [(path: String, text: String)] {
         var strings: [(path: String, text: String)] = []
@@ -81,6 +103,14 @@ struct ValueTable {
     }
     
     // MARK: - Private
+    private func line(_ text: String, at path: String) throws(ValueError) -> String {
+        guard !text.utf8.contains(UInt8(ascii: "\n")) else {
+            throw .invalidValue(key: path, reason: "it is more than one line")
+        }
+        
+        return text
+    }
+    
     private func string(_ value: Value, at path: String) throws(ValueError) -> String {
         guard case let .string(text) = value else {
             throw .invalidValue(key: path, reason: "it is a string and not \(value.type)")

@@ -16,6 +16,13 @@ public struct SettingForm: Sendable {
     public let hasStandard: Bool
     
     // MARK: - Initializer
+    /// That of a rule without values.
+    init() {
+        keys = []
+        standard = [:]
+        hasStandard = true
+    }
+    
     public init(of rule: any Rule.Type) throws(StyleError) {
         let name = rule.description.name
         let (properties, standard) = Self.properties(of: rule)

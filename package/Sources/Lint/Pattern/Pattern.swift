@@ -72,6 +72,11 @@ struct Pattern: Hashable, CustomStringConvertible {
         }
     }
     
+    /// How it is written from the root of the repository, where it stands in a configuration in `folder`.
+    func text(from folder: Path) -> String {
+        isContent ? text : folder.appending(text).text
+    }
+    
     // MARK: - Private
     private func matches(_ names: ArraySlice<Substring>, _ parts: ArraySlice<Part>) -> Bool {
         guard let part = parts.first else { return names.isEmpty }
