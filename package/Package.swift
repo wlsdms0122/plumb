@@ -41,10 +41,15 @@ let package = Package(
                 .product(name: "SwiftSyntax", package: "swift-syntax")
             ]
         ),
-        .target(name: "LintPlugin", dependencies: ["Lint"]),
+        .target(name: "LintPlugin", dependencies: ["Lint", "LintProcess"]),
         .target(name: "LintCommandLine", dependencies: ["Lint"]),
         .executableTarget(name: "plumb", dependencies: ["LintCommandLine", "LintStyle"]),
         .target(name: "LintTestSupport", dependencies: ["Lint"], path: "Tests/LintTestSupport"),
+        .executableTarget(
+            name: "ToyPlugin",
+            dependencies: ["Lint", "LintPlugin", "LintTestSupport"],
+            path: "Tests/ToyPlugin"
+        ),
         .testTarget(name: "LintProcessTests", dependencies: ["LintProcess"]),
         .testTarget(name: "LintTests", dependencies: ["Lint", "LintTestSupport"]),
         .testTarget(
@@ -53,7 +58,7 @@ let package = Package(
         ),
         .testTarget(name: "LintMarkdownTests", dependencies: ["Lint", "LintMarkdown"]),
         .testTarget(name: "LintStyleTests", dependencies: ["Lint", "LintSwift", "LintStyle", "LintTestSupport"]),
-        .testTarget(name: "LintPluginTests", dependencies: ["Lint", "LintPlugin", "LintTestSupport"]),
+        .testTarget(name: "LintPluginTests", dependencies: ["Lint", "LintPlugin", "LintTestSupport", "ToyPlugin"]),
         .testTarget(name: "LintCommandLineTests", dependencies: ["Lint", "LintCommandLine", "LintTestSupport"])
     ]
 )
