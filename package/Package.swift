@@ -10,6 +10,7 @@ let package = Package(
     products: [
         .library(name: "Lint", targets: ["Lint"]),
         .library(name: "LintSwift", targets: ["LintSwift"]),
+        .library(name: "LintMarkdown", targets: ["LintMarkdown"]),
         .library(name: "LintStyle", targets: ["LintStyle"]),
         .library(name: "LintCommandLine", targets: ["LintCommandLine"]),
         .executable(name: "plumb", targets: ["plumb"])
@@ -28,11 +29,13 @@ let package = Package(
                 .product(name: "SwiftParser", package: "swift-syntax")
             ]
         ),
+        .target(name: "LintMarkdown", dependencies: ["Lint"]),
         .target(
             name: "LintStyle",
             dependencies: [
                 "Lint",
                 "LintSwift",
+                "LintMarkdown",
                 .product(name: "SwiftSyntax", package: "swift-syntax")
             ]
         ),
@@ -44,6 +47,7 @@ let package = Package(
             name: "LintSwiftTests",
             dependencies: ["Lint", "LintSwift", .product(name: "SwiftSyntax", package: "swift-syntax")]
         ),
+        .testTarget(name: "LintMarkdownTests", dependencies: ["Lint", "LintMarkdown"]),
         .testTarget(name: "LintStyleTests", dependencies: ["Lint", "LintSwift", "LintStyle", "LintTestSupport"]),
         .testTarget(name: "LintCommandLineTests", dependencies: ["Lint", "LintCommandLine", "LintTestSupport"])
     ]
