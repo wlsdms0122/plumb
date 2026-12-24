@@ -72,16 +72,65 @@ struct ChildProcessTests {
         #expect(unread.ending == .status(4))
     }
     
+    @Test("A program is in the process group of this process, so what ends a command from outside ends it too")
+    func sharesGroup() throws {
+        // Given
+        let sut = ChildProcess(URL(filePath: "/bin/sh"), arguments: ["-c", "/bin/ps -o pgid= -p $$"], environment: [:])
+        
+        // When
+        let result = try sut.run()
+        
+        // Then
+        let group = String(decoding: result.output, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        #expect(group == String(getpgrp()))
+    }
+    
+    @Test("What else this process has open is not handed on")
+    func keepsDescriptors() throws {
+        // Given
+        let descriptor = open("/dev/null", O_RDONLY)
+        defer { close(descriptor) }
+        let sut = ChildProcess(
+            URL(filePath: "/bin/sh"),
+            arguments: ["-c", "test -e /dev/fd/0 && test ! -e /dev/fd/\(descriptor)"],
+            environment: [:]
+        )
+        
+        // When
+        let result = try sut.run()
+        
+        // Then
+        #expect(result.ending == .status(0))
+    }
+    
+    @Test("A signal that is blocked where a program is started from reaches the program")
+    func unblocksSignals() throws {
+        // Given
+        var blocked = sigset_t()
+        var former = sigset_t()
+        sigemptyset(&blocked)
+        sigaddset(&blocked, SIGTERM)
+        pthread_sigmask(SIG_BLOCK, &blocked, &former)
+        defer { pthread_sigmask(SIG_SETMASK, &former, nil) }
+        let sut = ChildProcess(URL(filePath: "/bin/sh"), arguments: ["-c", "kill -TERM $$; exit 3"], environment: [:])
+        
+        // When
+        let result = try sut.run()
+        
+        // Then
+        #expect(result.ending == .signal(SIGTERM))
+    }
+    
     @Test("A program that is not there is an error")
     func throwsWithoutProgram() {
         // Given
         let sut = ChildProcess(URL(filePath: "/nowhere"), arguments: [], environment: [:])
         
         // When
-        let error = #expect(throws: CocoaError.self) { try sut.run() }
+        let error = #expect(throws: POSIXError.self) { try sut.run() }
         
         // Then
-        #expect(error?.code == .fileNoSuchFile)
+        #expect(error?.code == .ENOENT)
     }
     
     // MARK: - Public
