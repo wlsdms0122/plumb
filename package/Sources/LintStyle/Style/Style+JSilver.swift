@@ -112,6 +112,7 @@ extension Style {
             TestPrefix.self,
             TestSection.self,
             TestSectionMerge.self,
+            TestSectionIndentation.self,
             TestSubject.self,
             TestFramework.self,
             TestExternalFactor.self,
