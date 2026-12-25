@@ -254,6 +254,7 @@ struct CommandRunnerTests {
     func writesFixes() throws {
         // Given
         let repository = try repository(["b.txt": "a bad b", "a.txt": "bad", "c/c.txt": "bad"])
+        try repository.git("add", ".")
         
         // When
         let result = sut.run(["fix", "a.txt", "b.txt"], in: repository.folder)
@@ -274,6 +275,7 @@ struct CommandRunnerTests {
     func tellsUnwritten() throws {
         // Given
         let repository = try repository(["a.txt": "bad", "b.txt": "bad", "c.txt": "bad"])
+        try repository.git("add", ".")
         try repository.allow(0o444, at: "b.txt")
         
         // When
@@ -292,6 +294,79 @@ struct CommandRunnerTests {
         #expect(try ["a.txt", "b.txt", "c.txt"].map(repository.read) == ["", "bad", ""])
     }
     
+    @Test("Where git has no text of a file to fix, none is written, and the first three are named", arguments: [
+        (1, "1 of the files to fix: `b/1.txt`"),
+        (3, "3 of the files to fix: `b/1.txt`, `b/2.txt`, `b/3.txt`"),
+        (4, "4 of the files to fix: `b/1.txt`, `b/2.txt`, `b/3.txt` and 1 more")
+    ])
+    func refusesUntracked(count: Int, message: String) throws {
+        // Given
+        let paths = (1 ... count).map { "b/\($0).txt" }
+        let repository = try repository(["a.txt": "bad"])
+        try repository.git("add", ".")
+        for path in paths {
+            try repository.write("bad", to: path)
+        }
+        
+        // When
+        let result = sut.run(["fix"], in: repository.folder)
+        
+        // Then
+        #expect(result.error == """
+            tool: nothing is written, since git has no text to go back to for \(message); \
+            `git add` them, or give `--allow-untracked`
+
+            """)
+        #expect(result.output.isEmpty)
+        #expect(result.status == .incomplete)
+        #expect(try (["a.txt"] + paths).map(repository.read).allSatisfy { $0 == "bad" })
+    }
+    
+    @Test("A folder that git knows nothing of is the repository's around it, and is not fixed")
+    func refusesUntrackedFolder() throws {
+        // Given
+        let repository = try repository(["a.txt": "bad", "work/b.txt": "bad"])
+        
+        // When
+        let result = sut.run(["fix"], in: repository.folder.appending(path: "work"))
+        
+        // Then
+        #expect(result.error.contains(" 2 of the files to fix: `a.txt`, `work/b.txt`; "))
+        #expect(result.status == .incomplete)
+        #expect(try ["a.txt", "work/b.txt"].map(repository.read) == ["bad", "bad"])
+    }
+    
+    @Test("A file that git has no text of is fixed where that is allowed")
+    func fixesUntracked() throws {
+        // Given
+        let repository = try repository(["a.txt": "bad"])
+        
+        // When
+        let result = sut.run(["fix", "--allow-untracked"], in: repository.folder)
+        
+        // Then
+        #expect(result.output == "a.txt: fixed\n0 errors, 0 warnings, 0 unused, 0 unread, 0 ignored\n")
+        #expect(result.status == .clean)
+        #expect(try repository.read("a.txt").isEmpty)
+    }
+    
+    @Test("A file changed since it was added is fixed, whatever else git has no text of that is not to be written")
+    func fixesChanged() throws {
+        // Given
+        let repository = try repository(["a.txt": "good"])
+        try repository.git("add", ".")
+        try repository.write("good bad", to: "a.txt")
+        try repository.write("good", to: "new.txt")
+        try repository.write("bad", to: "b/new.txt")
+        
+        // When
+        let result = sut.run(["fix", "a.txt", "new.txt"], in: repository.folder)
+        
+        // Then
+        #expect(result.output == "a.txt: fixed\n0 errors, 0 warnings, 0 unused, 0 unread, 0 ignored\n")
+        #expect(try ["a.txt", "new.txt", "b/new.txt"].map(repository.read) == ["good ", "good", "bad"])
+    }
+    
     @Test("A control character is printed as TOML writes it, so that each thing has one line")
     func escapesControlCharacters() throws {
         // Given
@@ -299,6 +374,7 @@ struct CommandRunnerTests {
             "a\nb\u{1B}.txt": "bad",
             "plumb.toml": "ignored = [\"c\\td\"]"
         ])
+        try repository.git("add", ".")
         let broken = try self.repository(["plumb.toml": "\"a\\u001Bb\" = 1"])
         
         // When
@@ -506,6 +582,7 @@ struct CommandRunnerTests {
         (["check", "--josn"], "there is no option `--josn`"),
         (["check", "-"], "there is no option `-`"),
         (["fix", "--json"], "there is no option `--json`"),
+        (["check", "--allow-untracked"], "there is no option `--allow-untracked`"),
         (["check", "Suorces"], "nothing of the repository is at `Suorces`"),
         (["check", "sources"], "nothing of the repository is at `sources`"),
         (["check", "Sources/../sources"], "nothing of the repository is at `Sources/../sources`"),

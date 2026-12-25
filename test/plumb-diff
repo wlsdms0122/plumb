@@ -181,6 +181,7 @@ def fixing(repository):
     repository.branch()
     repository.put("Sources/App/Leaf/Leaf.swift", swift("Leaf", WRONG))
     (repository.folder / "link.swift").symlink_to("Sources/App/Leaf/Leaf.swift")
+    repository.git("add", "--all")
 
     status, output, _ = repository.run("fix", "develop", folder="Sources/App")
 
@@ -211,6 +212,7 @@ def plugin_fixing(repository):
     repository.put("Sources/App/Page/Page.swift", swift("Page", CLEAN))
     repository.branch()
     repository.put("new.txt", "later two")
+    repository.git("add", "--all")
 
     status, output, error = repository.run("fix", "develop", "--plugin", repository.folder.parent / "later")
 

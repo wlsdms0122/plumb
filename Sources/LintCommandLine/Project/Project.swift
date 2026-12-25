@@ -43,6 +43,11 @@ struct Project {
         return path
     }
     
+    /// Those of `files` that git has no text of.
+    func untracked(_ files: [File]) throws -> [Path] {
+        try WorkingTree.untracked(files.map(\.path), in: root)
+    }
+    
     func write(_ file: File) throws(WriteFailure) {
         try WorkingTree.write(file, in: root)
     }

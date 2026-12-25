@@ -18,14 +18,16 @@ What is wrong comes first, then what the silence about the rest is worth: what c
 ```
 swift build -c release
 
-plumb check [path ...] [--json]   tells what is found
-plumb fix [path ...]              mends what can be mended and tells the rest
-plumb rule [name [path]]          lists the rules, or shows one, and with a path the setting in force there
+plumb check [path ...] [--json]             tells what is found
+plumb fix [path ...] [--allow-untracked]    mends what can be mended and tells the rest
+plumb rule [name [path]]                    lists the rules, or shows one, and with a path the setting in force there
 ```
 
 Each takes `--plugin <program>`, any number of times: a program with [rules of its own](#write-a-plugin), which are judged with the others.
 
 The repository is the one around the folder it is run in. A path narrows what is told, never what is read: a circle of modules is seen from the whole repository or not at all.
+
+`fix` writes over files. Where git has no text of one it would write, because the file was never added, it is refused and writes nothing: `git add` the file, or give `--allow-untracked`. Of a file changed since it was added git has only the older text, so add it again first to keep what is there now.
 
 | Exit status | |
 |---|---|
