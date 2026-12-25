@@ -34,7 +34,7 @@ An example is judged by its rule alone, read by the languages of the style, with
 
 ### How many
 
-Every rule has at least one example with a finding and at least one with none. A rule that has never been seen to find anything, or never to be silent, has not been shown to judge.
+Every rule of a style has at least one example with a finding and at least one with none. A rule that has never been seen to find anything, or never to be silent, has not been shown to judge.
 
 ## Interactions
 

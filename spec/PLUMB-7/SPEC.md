@@ -4,11 +4,11 @@ Status: accepted
 
 ## Summary
 
-A place is the name of something in a repository. Subjects stand at places, findings point at them, and configurations and exclusions are written against them, so all of these use one spelling.
+A place is the name of something in a repository. Subjects stand at places, findings point at them, and configurations and exceptions are written against them, so all of these use one spelling.
 
 ## Motivation
 
-A finding has to say where, an exclusion has to say the same where, and whoever reads the report has to be able to go there. If each had a spelling of its own, none could be held against another.
+A finding has to say where, an exception has to say the same where, and whoever reads the report has to be able to go there. If each had a spelling of its own, none could be held against another.
 
 ## Rules
 
@@ -51,12 +51,12 @@ A path is **under** another when it is the same path or names something inside i
 
 ## Interactions
 
-How several places are written at once is [PLUMB-13](../PLUMB-13/SPEC.md#the-place-of-an-exclusion)'s.
+How several places are written at once is [PLUMB-13](../PLUMB-13/SPEC.md#the-place-of-an-exception)'s.
 
 ## Alternatives considered
 
 - **Paths from where the command is run.** One repository would have a different report in each of its folders.
-- **A column beside the line.** The message says what on the line is meant, and an exclusion that held a column would break at the first edit of the line.
+- **A column beside the line.** The message says what on the line is meant, and an exception that held a column would break at the first edit of the line.
 - **Comparing names by their bytes.** A name typed into a configuration would miss a file whose name one system stores composed and another does not, and the two look alike.
 
 ## Notes

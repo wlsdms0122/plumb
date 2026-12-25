@@ -8,17 +8,17 @@ A rule is a function from one subject to the places where one sentence of a styl
 
 ## Motivation
 
-A check that opens files itself can be tried only on a disk, and what it looked at is known only to it. A check that says two things cannot be turned off for one of them, and when it is silent nobody can tell which of the two was looked at. If each check is one sentence, handed what it judges, then turning it off, testing it, counting what it judged and reading what it says are each done one way for all of them.
+A check that opens files itself can be tried only on a disk, and what it looked at is known only to it. A check that says two things cannot be disabled for one of them, and when it is silent nobody can tell which of the two was looked at. If each check is one sentence, handed what it judges, then disabling it, testing it, counting what it judged and reading what it says are each done one way for all of them.
 
 ## Rules
 
 ### One kind
 
-There is one kind of rule. It takes one kind of [subject](../PLUMB-8/SPEC.md) and is handed each subject of that kind, one at a time. Whether it is about text, syntax, a folder or a relation is said by the subject it takes and by nothing else.
+There is one kind of rule. It takes one kind of [subject](../PLUMB-8/SPEC.md) and is handed each subject of that kind that it is about, one at a time. A rule that is a type is about all of them. Whether it is about text, syntax, a folder or a relation is said by the subject it takes and by nothing else.
 
 ### What a rule is made of
 
-A rule is a type that conforms to `Rule`.
+A rule of a style is a type that conforms to `Rule`. A [custom rule](../PLUMB-19/SPEC.md) is written in a configuration, and a [plugin](../PLUMB-20/SPEC.md) says what its rules are. Each of them has the parts below, given in its own way.
 
 | part | what it is |
 |---|---|
@@ -36,7 +36,7 @@ The contracts of a rule and of a subject are Swift's. A spec gives what their pa
 |---|---|
 | name | what the rule is called everywhere: in a configuration, in a report and on the command line |
 | sentence | what the style holds to be true of every subject of the kind |
-| reason | why the style holds the sentence |
+| reason | why the sentence is held. A rule of a style always has one |
 | limitation | where the rule can be silent though the sentence is false, or speak though it is true. Left out where there is neither |
 | severity | [PLUMB-3](../PLUMB-3/SPEC.md) |
 | examples | [PLUMB-5](../PLUMB-5/SPEC.md) |
@@ -67,11 +67,13 @@ A rule says one sentence. Two things are two rules where a style could give up o
 
 A finding does not carry the rule's name or its severity. The engine writes them beside it, from the description.
 
+The place of a finding is spelled as a place is, and one that is a path is in the working tree. It has a line only where that is the path of a file with a text, and the line is one the text has. A finding that is not so is a fault of whoever wrote the rule, and the command is refused.
+
 A finding may stand at another place than its subject: a rule about a group of folders points at the line in the file where one of them depends on another.
 
 ### What a rule reaches
 
-What a rule finds depends on its subject and its values alone. It reads no disk, asks nothing of the repository beyond its subject, and knows nothing of other rules, of the configuration or of exclusions.
+What a rule finds depends on its subject and its values alone. It reads no disk, asks nothing of the repository beyond its subject, and knows nothing of other rules, of the configuration or of exceptions.
 
 ## Interactions
 

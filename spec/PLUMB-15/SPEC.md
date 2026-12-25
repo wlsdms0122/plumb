@@ -24,7 +24,7 @@ A finding has a fix only where
 
 Everywhere else, and where a file would have to be made, moved or removed, the message says what to do.
 
-A fix with an edit that is not in the text of the file its subject stands at, that begins or ends within a character of it, or with two that touch, is a fault of the style, and the command is refused. The characters are Unicode's scalar values here, so that one half of a line's end can be edited.
+A fix of a rule that is a warning, one with no edit, one with an edit that is not in the text of the file its subject stands at or that begins or ends within a character of it, and one with two edits that touch are each a fault of whoever wrote the rule, and the command is refused. The characters are Unicode's scalar values here, so that one half of a line's end can be edited.
 
 **Note.** At the place of a warning somebody has still to decide whether anything is wrong, and a fix would have decided it. What is gathered from several files may lack one that is unread, and a fix resting on that would take out what is sound.
 

@@ -17,25 +17,25 @@ A report with nothing in it is what a sound repository gives, and also what a ru
 | part | what it is |
 |---|---|
 | diagnostics | each finding that is not hidden, with its rule and severity |
-| unused | what a configuration says that nothing in the repository answers to: each [exclusion that hides nothing](../PLUMB-13/SPEC.md#one-that-hides-nothing) and each [ignored pattern that matches no file](../PLUMB-18/SPEC.md#one-that-matches-nothing) |
+| unused | what a configuration says that nothing in the repository answers to: each [exception that hides nothing](../PLUMB-13/SPEC.md#one-that-hides-nothing) and each [ignored pattern that matches no file](../PLUMB-18/SPEC.md#one-that-matches-nothing) |
 | unread | each thing that [could not be read](../PLUMB-6/SPEC.md#what-is-unread) and why, once for each place and reason |
-| unrooted | each [source file in no source root](../PLUMB-10/SPEC.md#what-stands-outside) |
+| unrooted | each [source file in no source root](../PLUMB-10/SPEC.md#what-stands-outside), of a language of the style or of a [plugin](../PLUMB-20/SPEC.md#judge) |
 | ignored | how many files are [ignored](../PLUMB-18/SPEC.md) |
 | rules | what each rule judged, below |
 
 ### What each rule judged
 
-For every rule of the style:
+For every rule of [the run](../PLUMB-17/SPEC.md#the-rules-of-a-run):
 
 | count | what it counts |
 |---|---|
-| read | the subjects of its kind that were read |
-| judged | those of them it was handed, the rest standing where it is off or has no values |
-| hidden | its findings that an exclusion hid |
+| read | the subjects it is about that were read |
+| judged | those of them it was handed, the rest standing where it is disabled or has no values, or having no text for a [custom rule](../PLUMB-19/SPEC.md#what-it-judges) to look at |
+| hidden | its findings that an exception hid |
 
 ### Order
 
-Diagnostics are in the order of place, then line, one with no line before any with one, then the name of the rule, then the message, then the edits of the fix, one with no fix before any with one, and an edit by where it starts, where it ends and what it puts there. Unused things are in the order of the configuration's place, then the ignored patterns before the exclusions, then as they are written in it. Unread things are in the order of place and then reason, unrooted files of place, and rules of name.
+Diagnostics are in the order of place, then line, one with no line before any with one, then the name of the rule, then the message, then the edits of the fix, one with no fix before any with one, and an edit by where it starts, where it ends and what it puts there. Unused things are in the order of the configuration's place, then the ignored patterns before the exceptions, then as they are written in it. Unread things are in the order of place and then reason, unrooted files of place, and rules of name.
 
 ### Paths narrow it
 
@@ -79,8 +79,8 @@ One object, on one line, in UTF-8.
 | `line` | a number, left out where the finding has none |
 | `fixable` | `true` or `false`: whether the finding has a fix |
 | `configuration` | the place of the file the unused thing is written in |
-| `pattern` | the ignored pattern, or the `path` of the exclusion, as it is written there |
-| `rule` and `text` of an unused thing | those of the exclusion as they are written there, left out where it has no `text`, and both for an ignored pattern |
+| `pattern` | the ignored pattern, or the `path` of the exception, as it is written there |
+| `rule` and `text` of an unused thing | those of the exception as they are written there, left out where it has no `text`, and both for an ignored pattern |
 | `read`, `judged`, `hidden` | a number |
 
 The six keys are always there, and an array with nothing in it is empty. What can be counted from these is not written beside them.
@@ -94,6 +94,6 @@ What the report means for a shell is the [exit status](../PLUMB-16/SPEC.md#exit-
 - **A field that says whether the repository passed.** Whether warnings, or a file that could not be read, are in the way is for whoever asked.
 - **The tally of every rule in the text form.** It would be the longest part of a report about nothing, and the line it exists for would be lost in it.
 - **The name of each ignored file.** They can be more than everything else in the report, and the patterns that name them are in the configuration.
-- **Hidden findings in the report.** An exclusion would then hide nothing, and only move it.
+- **Hidden findings in the report.** An exception would then hide nothing, and only move it.
 
 ## Notes

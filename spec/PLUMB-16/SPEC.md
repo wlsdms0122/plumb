@@ -17,18 +17,19 @@ The commands are made for a caller that is another program: a script that runs b
 ```
 command = "plumb" , ( "--help" | name , "--help" | check | fix | rule ) ;
 name    = "check" | "fix" | "rule" ;
-check   = "check" , { path | "--json" } ;
-fix     = "fix" , { path } ;
-rule    = "rule" , [ rule name , [ path ] ] ;
+check   = "check" , { path | "--json" | plugin } ;
+fix     = "fix" , { path | plugin } ;
+rule    = "rule" , { plugin } , [ rule name , { plugin } , [ path , { plugin } ] ] ;
+plugin  = "--plugin" , program ;
 ```
 
 An argument that begins with `-` is an option. `--` may stand once before any argument of a command, and what follows it is a path or a name. `--help` prints how the commands, or the one before it, are called.
 
 The repository is the one git finds from the folder the command is run in: the one whose root is nearest, at that folder or above it.
 
-A `path` is absolute or from the folder the command is run in, and `.`, `..` and a `/` at its end mean what they do to the system. It names a file or a folder of the working tree or an [ignored](../PLUMB-18/SPEC.md) one.
+A `path` is absolute or from the folder the command is run in, and `.`, `..` and a `/` at its end mean what they do to the system. It names a file or a folder of the working tree or an [ignored](../PLUMB-18/SPEC.md) one. A `program` is written as a `path` is and names an executable file, wherever on the system that is: a [plugin](../PLUMB-20/SPEC.md#handing-one-over) of the run.
 
-What does not fit the grammar, a rule name the style does not have, a path that names neither and a command that needs a repository and is run in none are refused.
+What does not fit the grammar, a rule name that is no rule's, a path that names neither and a command that needs a repository and is run in none are refused.
 
 ### `check`
 
@@ -47,11 +48,11 @@ unwritten = place , ": unwritten: " , reason ;
 
 | written | what it prints |
 |---|---|
-| `rule` | a line for each rule of the style, in the order of their names: `name: severity: sentence` |
-| `rule <name>` | the name, the severity, the sentence, the reason, the limitation, the values by [their keys](../PLUMB-4/SPEC.md#the-key-of-a-value) with what the standard gives them, and the examples |
-| `rule <name> <path>` | the same, then the [setting in force](../PLUMB-12/SPEC.md#the-setting-in-force) at that path as a configuration would write it, and the place of the configuration that gave it, or that none did. Where the path is ignored, it says that nothing is judged there |
+| `rule` | a line for each rule of [the run](../PLUMB-17/SPEC.md#the-rules-of-a-run), in the order of their names: `name: severity: sentence` |
+| `rule <name>` | the name, the severity, the sentence, and what it has of these: the reason, the limitation, the values by [their keys](../PLUMB-4/SPEC.md#the-key-of-a-value) with what the standard gives them, and the examples |
+| `rule <name> <path>` | the same, then the [setting in force](../PLUMB-12/SPEC.md#the-setting-in-force) at that path as a configuration would write it, and the place of the configuration that gave it, or that none did. Where the path is ignored, or a custom rule [is not there](../PLUMB-19/SPEC.md#where-it-is-there), it says that nothing is judged there |
 
-`rule` and `rule <name>` read no repository. The layout of what `rule <name>` and `--help` print is for reading, and no program is promised it.
+`rule <name>` reads no repository where the style or a plugin has the rule. `rule`, and `rule <name>` for any other name, read the configurations of the repository for its [custom rules](../PLUMB-19/SPEC.md), and where they are run in none there are no custom rules. The layout of what `rule <name>` and `--help` print is for reading, and no program is promised it.
 
 ### Where it goes
 

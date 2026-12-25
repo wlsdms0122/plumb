@@ -14,7 +14,7 @@ Some folders are arranged by a tool, such as the folder of a manifest or of a co
 
 ### Declaring one
 
-`source_roots` in a [configuration](../PLUMB-11/SPEC.md) is an array of patterns. A pattern is [an exclusion's](../PLUMB-13/SPEC.md#the-place-of-an-exclusion) and no content's place. Each folder of the working tree that one matches is a source root, so `package/Sources/*` makes one of every folder directly in `package/Sources`, and `package/Sources` makes one of that folder alone.
+`source_roots` in a [configuration](../PLUMB-11/SPEC.md) is an array of patterns. A pattern is [an exception's](../PLUMB-13/SPEC.md#the-place-of-an-exception) and no content's place. Each folder of the working tree that one matches is a source root, so `package/Sources/*` makes one of every folder directly in `package/Sources`, and `package/Sources` makes one of that folder alone.
 
 Each source root is one unit of the program, and a language [settles dependencies](../PLUMB-9/SPEC.md#what-it-gives-of-a-file) inside one. A place is **in a source root** when it is [under](../PLUMB-7/SPEC.md#under-a-place) one, so the source root is in itself. The source root of a place in several is the innermost.
 
@@ -31,7 +31,7 @@ Being unrooted is no fault: a manifest at the top of a package is a source file 
 ## Alternatives considered
 
 - **Finding them from the layout of a known build system.** The engine would know a language, and a repository laid out otherwise would be told nothing.
-- **Judging every folder.** A folder a tool arranged would be found wrong in each repository, and each would exclude the same places.
+- **Judging every folder.** A folder a tool arranged would be found wrong in each repository, and each would make an exception of the same places.
 
 ## Notes
 

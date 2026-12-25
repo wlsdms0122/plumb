@@ -27,7 +27,7 @@ A repository is made from a folder on a disk, or from contents that are handed o
 
 ### Reading once
 
-A repository reads a content when something first asks for it, and never again. What was read is kept and is what everything sees, so all rules judge one moment, and the cost is one reading of each content however many rules there are. A repository with a changed file in it is another repository.
+A repository reads a content when something first asks for it, and never again. What was read is kept and is what everything sees, so all rules judge one moment, but that a [plugin](../PLUMB-20/SPEC.md#judge) reads the bytes of a file with no text itself, and the cost is one reading of each content however many rules there are. A repository with a changed file in it is another repository.
 
 ### The working tree
 
@@ -59,7 +59,7 @@ A file whose path is not UTF-8 is unread, at the innermost folder above it whose
 
 What is unread takes nothing else with it: every subject that [can be read without it](../PLUMB-8/SPEC.md#when-part-of-one-is-unread) is judged.
 
-The working tree is the exception, since the configuration is in it: a repository whose files git does not list is refused.
+For the working tree this is not so, since the configuration is in it: a repository whose files git does not list is refused.
 
 ## Interactions
 
