@@ -190,6 +190,25 @@ def fixing(repository):
     assert ";" in (repository.folder / "Sources/App/Page/Page.swift").read_text()
 
 
+def untracked_fixing(repository):
+    """`fix` writes nothing where git has no text of a file that is new on the branch, unless that is allowed."""
+    repository.put("Sources/App/Page/Page.swift", swift("Page", WRONG))
+    repository.branch()
+    repository.put("Sources/App/Page/Page.swift", swift("Page", WRONG.replace("width", "height")))
+    repository.put("Sources/App/Leaf/Leaf.swift", swift("Leaf", WRONG))
+    paths = [repository.folder / f"Sources/App/{name}/{name}.swift" for name in ("Page", "Leaf")]
+
+    status, output, error = repository.run("fix", "develop")
+
+    assert status == 2 and not output and "`Sources/App/Leaf/Leaf.swift`; " in error, output + error
+    assert all(";" in path.read_text() for path in paths)
+
+    status, output, error = repository.run("fix", "develop", "--allow-untracked")
+
+    assert status == 0 and output.count(": fixed\n") == 2, output + error
+    assert not any(";" in path.read_text() for path in paths)
+
+
 def plugin(repository):
     """A plugin judges both states, by its path from the folder the command is run in."""
     repository.plugin()
@@ -249,7 +268,7 @@ def refusal(repository):
     repository.branch()
 
     for arguments in (
-        [], ["check"], ["look", "develop"], ["check", "nowhere"],
+        [], ["check"], ["look", "develop"], ["check", "nowhere"], ["check", "develop", "--allow-untracked"],
         ["check", "develop", "--plugin"], ["check", "develop", "--plugin", "nowhere"]
     ):
         status, output, error = repository.run(*arguments)
@@ -264,7 +283,7 @@ def refusal(repository):
 
 for function in (
     old_finding, finding_of_changed_file, finding_elsewhere, nested_configuration, new_configuration,
-    new_source_root, fixing, plugin, plugin_fixing, hook, leaving_no_worktree, refusal
+    new_source_root, fixing, untracked_fixing, plugin, plugin_fixing, hook, leaving_no_worktree, refusal
 ):
     test(function)
 

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Tells what plumb finds in the files that differ from where HEAD left <base>, committed or not, and what it finds
-anywhere else that it did not find there. With `fix` it first mends what can be mended in those files.
+anywhere else that it did not find there. With `fix` it first mends what can be mended in those files, and as `plumb fix`
+does it writes nothing where git has no text of one of them, unless --allow-untracked is given.
 
 usage: plumb-diff check <base> [--plugin <program>]...
-       plumb-diff fix <base> [--plugin <program>]...
+       plumb-diff fix <base> [--allow-untracked] [--plugin <program>]...
 
 The exit status is that of plumb: 0 without errors, 1 with, and 2 where not everything was judged or written.
 """
@@ -18,6 +19,7 @@ import sys
 import tempfile
 
 CONFIGURATION = "plumb.toml"
+UNTRACKED = "--allow-untracked"
 # A hook runs with variables that point git at an index and a folder of its own.
 ENVIRONMENT = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
 
@@ -82,9 +84,9 @@ def report_at(commit, root, plugins):
             git("worktree", "remove", "--force", str(folder), folder=root)
 
 
-def fix(paths, folder, plugins):
+def fix(paths, folder, arguments):
     """Mends the files at `paths`, and says whether all that was mended is written."""
-    lines = plumb("fix", *plugins, "--", *paths, folder=folder).splitlines()
+    lines = plumb("fix", *arguments, "--", *paths, folder=folder).splitlines()
     unwritten = [line for line in lines if ": unwritten: " in line]
 
     for line in lines:
@@ -119,13 +121,13 @@ def options(words):
     return rest, plugins
 
 
-def main(verb, base, plugins):
+def main(verb, base, allowed, plugins):
     root = pathlib.Path(git("rev-parse", "--show-toplevel", folder=".").rstrip("\n"))
     fork = git("merge-base", base, "HEAD", folder=root).strip()
     changed = names("diff", "--name-only", fork, folder=root)
     changed |= names("ls-files", "--others", "--exclude-standard", folder=root)
     files = sorted(name for name in changed if (root / name).is_file() and not (root / name).is_symlink())
-    is_written = fix(files, root, plugins) if verb == "fix" and files else True
+    is_written = fix(files, root, allowed + plugins) if verb == "fix" and files else True
 
     now = report(root, plugins)
     before = {identity(diagnostic) for diagnostic in report_at(fork, root, plugins)["diagnostics"]}
@@ -152,7 +154,9 @@ def main(verb, base, plugins):
 
 if __name__ == "__main__":
     words, plugins = options(sys.argv[1:])
-    if len(words) != 2 or words[0] not in ("check", "fix"):
+    allowed = [word for word in words if word == UNTRACKED]
+    words = [word for word in words if word != UNTRACKED]
+    if len(words) != 2 or words[0] not in ("check", "fix") or allowed and words[0] != "fix":
         print(__doc__, file=sys.stderr)
         sys.exit(2)
     if not shutil.which("plumb"):
@@ -160,7 +164,7 @@ if __name__ == "__main__":
         sys.exit(2)
 
     try:
-        sys.exit(main(*words, plugins))
+        sys.exit(main(*words, allowed, plugins))
     except Refusal as refusal:
         print(refusal, end="", file=sys.stderr)
         sys.exit(2)
