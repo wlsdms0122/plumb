@@ -285,6 +285,30 @@ struct WorkingTreeTests {
         #expect(sut.failures == [failures[1]])
     }
     
+    @Test("Git has a text of what was added with one, changed since or not, and of nothing else")
+    func findsUntracked() throws {
+        // Given
+        let repository = try TemporaryRepository()
+        for path in ["added.txt", "changed.txt", "a/\u{D55C} \u{E9}\t.txt", "taken out.txt"] {
+            try repository.write("text", to: path)
+        }
+        try repository.write("", to: "empty.txt")
+        try repository.git("add", ".")
+        try repository.git("rm", "--cached", "taken out.txt")
+        for path in ["changed.txt", "empty.txt", "intended.txt", "new.txt"] {
+            try repository.write("later", to: path)
+        }
+        try repository.git("add", "--intent-to-add", "intended.txt")
+        let sut = try WorkingTree.read(at: repository.folder)
+        
+        // When
+        let untracked = try WorkingTree.untracked(sut.paths, in: repository.folder)
+        
+        // Then
+        #expect(sut.paths.count == 7)
+        #expect(untracked == ["empty.txt", "intended.txt", "new.txt", "taken out.txt"])
+    }
+    
     @Test("The folders are those that hold a file at some depth, and the root")
     func findsFolders() {
         // Given

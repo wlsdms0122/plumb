@@ -78,6 +78,7 @@ struct PluginCommandTests {
     func fixes() throws {
         // Given
         let repository = try repository(["a.txt": "axbad", "b/a.txt": "\u{E9}\r\nx", "c.txt": "baxd"])
+        try repository.git("add", ".")
         
         // When
         let result = sut.run(["fix"] + toy + ["a.txt", "c.txt"], in: repository.folder)

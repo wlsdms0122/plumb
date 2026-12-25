@@ -18,14 +18,16 @@ What is wrong comes first, then what the silence about the rest is worth: what c
 ```
 swift build -c release
 
-plumb check [path ...] [--json]   tells what is found
-plumb fix [path ...]              mends what can be mended and tells the rest
-plumb rule [name [path]]          lists the rules, or shows one, and with a path the setting in force there
+plumb check [path ...] [--json]             tells what is found
+plumb fix [path ...] [--allow-untracked]    mends what can be mended and tells the rest
+plumb rule [name [path]]                    lists the rules, or shows one, and with a path the setting in force there
 ```
 
 Each takes `--plugin <program>`, any number of times: a program with [rules of its own](#write-a-plugin), which are judged with the others.
 
 The repository is the one around the folder it is run in. A path narrows what is told, never what is read: a circle of modules is seen from the whole repository or not at all.
+
+`fix` writes over files. Where git has no text of one it would write, because the file was never added, it is refused and writes nothing: `git add` the file, or give `--allow-untracked`. Of a file changed since it was added git has only the older text, so add it again first to keep what is there now.
 
 | Exit status | |
 |---|---|
@@ -45,7 +47,7 @@ plumb-diff fix <base>     mends those files first
 
 Paths alone would not do. A finding stands at the place that is wrong, and a change can make a place wrong that it did not touch: a file put into a folder of folders is found at the folders beside it.
 
-It is a script that runs `plumb`, both on `PATH`, and it exits as `plumb` does. It takes `--plugin <program>` too, and hands it on. It reads the older state in a worktree of its own, so what is being worked on is left as it is.
+It is a script that runs `plumb`, both on `PATH`, and it exits as `plumb` does. It takes `--plugin <program>` too, and with `fix` `--allow-untracked`, and hands them on. A file that is new on the branch has to be added before `fix`, or allowed. It reads the older state in a worktree of its own, so what is being worked on is left as it is.
 
 ## Configure
 

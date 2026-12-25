@@ -18,7 +18,7 @@ The commands are made for a caller that is another program: a script that runs b
 command = "plumb" , ( "--help" | name , "--help" | check | fix | rule ) ;
 name    = "check" | "fix" | "rule" ;
 check   = "check" , { path | "--json" | plugin } ;
-fix     = "fix" , { path | plugin } ;
+fix     = "fix" , { path | "--allow-untracked" | plugin } ;
 rule    = "rule" , { plugin } , [ rule name , { plugin } , [ path , { plugin } ] ] ;
 plugin  = "--plugin" , program ;
 ```
@@ -37,7 +37,7 @@ Prints [the report](../PLUMB-14/SPEC.md), as text, or as JSON with `--json`. It 
 
 ### `fix`
 
-[Applies the fixes](../PLUMB-15/SPEC.md#how-fixes-are-applied), then prints one line for each file it wrote or could not write, in the order of their places, and after them the report of the repository as it then stands, as text. Paths narrow which fixes are taken and what the report tells, and never the lines of the files.
+[Applies the fixes](../PLUMB-15/SPEC.md#how-fixes-are-applied), then prints one line for each file it wrote or could not write, in the order of their places, and after them the report of the repository as it then stands, as text. Paths narrow which fixes are taken and what the report tells, and never the lines of the files. With `--allow-untracked` it writes [untracked files](../PLUMB-15/SPEC.md#untracked-files) too, for which it is refused otherwise.
 
 ```
 written   = place , ": fixed" ;
@@ -81,6 +81,7 @@ An executable with another style has the same commands under its own name ([PLUM
 ## Alternatives considered
 
 - **Reading only the paths given.** A sentence about how files relate would be judged on part of them, and would come out true.
+- **Fixing only below the folder the command is run in.** The same command line would mean the whole repository to `check` and a part of it to `fix`. `fix .` asks for that part.
 - **An option that makes warnings count.** The caller has the report, and says it over that.
 - **A status of its own for a command line that does not read.** What a caller has to know is whether the repository was judged. It was not, and the reason is on standard error.
 
