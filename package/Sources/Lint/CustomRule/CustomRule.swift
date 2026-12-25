@@ -57,16 +57,15 @@ struct CustomRule: Sendable {
         self.declaration = RuleDeclaration(
             name: RuleName(name),
             sentence: "No line of a file at `\(place)` matches `\(expression)`.",
-            reason: try table.line("reason"),
+            reason: table["reason"] == nil ? nil : try table.line("reason"),
             limitation: "The configuration that writes it is not looked at, and nor is a file that has no text.",
             severity: severity,
-            examples: [
+            examples: [(found, found.indices), (notFound, 0 ..< 0)].filter { !$0.0.isEmpty }.map { lines, matched in
                 ExampleDeclaration(
-                    files: [Path(place): found.joined(separator: "\n")],
-                    findings: found.indices.map { Location(Path(place), line: $0 + 1) }
-                ),
-                ExampleDeclaration(files: [Path(place): notFound.joined(separator: "\n")])
-            ],
+                    files: [Path(place): lines.joined(separator: "\n")],
+                    findings: matched.map { Location(Path(place), line: $0 + 1) }
+                )
+            },
             folder: folder
         )
     }
@@ -85,10 +84,6 @@ struct CustomRule: Sendable {
         areFound: Bool
     ) throws(ValueError) -> [String] {
         let lines = try table.lines(key)
-        guard !lines.isEmpty else {
-            throw .invalidValue(key: table.path(of: key), reason: "it is empty, and has at least one line")
-        }
-        
         for (path, line) in lines where expression.matches(line[...]) != areFound {
             let verb = areFound ? "does not match" : "matches"
             throw .invalidValue(key: path, reason: "the regular expression \(verb) `\(line)`")

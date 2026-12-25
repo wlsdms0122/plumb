@@ -12,7 +12,7 @@ struct DescribeAnswer: Codable {
     struct RuleObject: Codable {
         let name: RuleName
         let sentence: String
-        let reason: String
+        let reason: String?
         let limitation: String?
         let severity: Severity
         let values: [ValueObject]

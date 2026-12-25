@@ -10,7 +10,7 @@ public struct RuleDeclaration: Sendable {
     // MARK: - Property
     public let name: RuleName
     public let sentence: String
-    public let reason: String
+    public let reason: String?
     public let limitation: String?
     public let severity: Severity
     /// The values a configuration may give it.
@@ -23,7 +23,7 @@ public struct RuleDeclaration: Sendable {
     public init(
         name: RuleName,
         sentence: String,
-        reason: String,
+        reason: String?,
         limitation: String?,
         severity: Severity,
         form: SettingForm = SettingForm(),

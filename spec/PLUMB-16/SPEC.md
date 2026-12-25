@@ -49,7 +49,7 @@ unwritten = place , ": unwritten: " , reason ;
 | written | what it prints |
 |---|---|
 | `rule` | a line for each rule of [the run](../PLUMB-17/SPEC.md#the-rules-of-a-run), in the order of their names: `name: severity: sentence` |
-| `rule <name>` | the name, the severity, the sentence, the reason, the limitation, the values by [their keys](../PLUMB-4/SPEC.md#the-key-of-a-value) with what the standard gives them, and the examples |
+| `rule <name>` | the name, the severity, the sentence, and what it has of these: the reason, the limitation, the values by [their keys](../PLUMB-4/SPEC.md#the-key-of-a-value) with what the standard gives them, and the examples |
 | `rule <name> <path>` | the same, then the [setting in force](../PLUMB-12/SPEC.md#the-setting-in-force) at that path as a configuration would write it, and the place of the configuration that gave it, or that none did. Where the path is ignored, or a custom rule [is not there](../PLUMB-19/SPEC.md#where-it-is-there), it says that nothing is judged there |
 
 `rule <name>` reads no repository where the style or a plugin has the rule. `rule`, and `rule <name>` for any other name, read the configurations of the repository for its [custom rules](../PLUMB-19/SPEC.md), and where they are run in none there are no custom rules. The layout of what `rule <name>` and `--help` print is for reading, and no program is promised it.

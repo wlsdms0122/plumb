@@ -26,7 +26,7 @@ struct RuleOutput {
         
         return lines(
             ["\(rule.name) (\(rule.severity.rawValue))", "", rule.sentence]
-                + ["", "Reason: \(rule.reason)"]
+                + (rule.reason.map { ["", "Reason: \($0)"] } ?? [])
                 + (rule.limitation.map { ["", "Limitation: \($0)"] } ?? [])
                 + (values.isEmpty ? [] : ["", "Values:"] + values)
                 + rule.examples.flatMap(text)

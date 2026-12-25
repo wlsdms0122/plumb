@@ -58,7 +58,7 @@ Asks which rules the plugin has. It is asked of every plugin before a configurat
 | key of the answer | value |
 |---|---|
 | `name` | the plugin's name |
-| `rules` | an array of `{ name, sentence, reason, limitation?, severity, values, examples }`. What is not given below is what [the description](../PLUMB-2/SPEC.md#the-description) of the rule has |
+| `rules` | an array of `{ name, sentence, reason?, limitation?, severity, values, examples }`. What is not given below is what [the description](../PLUMB-2/SPEC.md#the-description) of the rule has |
 
 | key | value |
 |---|---|

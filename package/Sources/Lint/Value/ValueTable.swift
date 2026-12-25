@@ -70,10 +70,8 @@ struct ValueTable {
         return try self.line(line, at: path(of: key))
     }
     
-    /// The strings in the array under `key`, which the table has, each one line and with its own path.
+    /// The strings in the array under `key`, each one line and with its own path. None where the table has no array.
     func lines(_ key: String) throws(ValueError) -> [(path: String, text: String)] {
-        guard entries[key] != nil else { throw .keyNotFound(path(of: key)) }
-        
         var lines: [(path: String, text: String)] = []
         for (path, text) in try strings(key) {
             lines.append((path, try line(text, at: path)))

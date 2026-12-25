@@ -400,6 +400,26 @@ struct CommandRunnerTests {
         #expect(result.status == .clean)
     }
     
+    @Test("A rule without a reason and examples is shown by what it has")
+    func showsShortCustomRule() throws {
+        // Given
+        let configuration = Self.customRule.split(separator: "\n").prefix(5).joined(separator: "\n")
+        let repository = try repository(["plumb.toml": configuration])
+        
+        // When
+        let rule = sut.run(["rule", "no-print"], in: repository.folder)
+        
+        // Then
+        #expect(rule.output == """
+            no-print (error)
+
+            No line of a file at `**` matches `print`.
+
+            Limitation: The configuration that writes it is not looked at, and nor is a file that has no text.
+
+            """)
+    }
+    
     @Test("The rules a configuration writes are listed and shown, with the setting where they are there")
     func showsCustomRules() throws {
         // Given

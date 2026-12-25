@@ -155,6 +155,27 @@ struct CustomRuleTests {
         ])
     }
     
+    @Test("A rule has the reason and the examples its table gives, and may have none", arguments: [
+        ([], nil, []),
+        (["reason = \"It is a test.\""], "It is a test.", []),
+        (["found_in = [\"print(1)\"]"], nil, [[Location("**", line: 1)]]),
+        (["found_in = []", "not_found_in = [\"log(1)\"]"], nil, [[]])
+    ] as [([String], String?, [[Location]])])
+    func needsNoReasonAndNoExamples(lines: [String], reason: String?, findings: [[Location]]) throws {
+        // Given
+        let required = rule(path: "**").split(separator: "\n").prefix(5).map(String.init)
+        let text = (required + lines).joined(separator: "\n")
+        let tree = WorkingTree(files: [File(path: "plumb.toml", text: text)])
+        
+        // When
+        let configurations = try ConfigurationTree(of: tree, sources: [])
+        
+        // Then
+        let sut = try #require(configurations.declarations.first)
+        #expect(sut.reason == reason)
+        #expect(sut.examples.map(\.findings) == findings)
+    }
+    
     @Test("What a table has wrong is an error that names the key", arguments: [
         ("severity", nil, "`custom_rules.no-print.severity` is missing"),
         ("severity", "\"note\"", "`custom_rules.no-print.severity`: it is `error` or `warning`"),
@@ -164,8 +185,7 @@ struct CustomRuleTests {
         ("message", "\"a\\nb\"", "`custom_rules.no-print.message`: it is more than one line"),
         ("reason", "\"\"", "`custom_rules.no-print.reason`: there is nothing in it"),
         ("reason", "\"a\\r\\nb\"", "`custom_rules.no-print.reason`: it is more than one line"),
-        ("found_in", nil, "`custom_rules.no-print.found_in` is missing"),
-        ("found_in", "[]", "`custom_rules.no-print.found_in`: it is empty, and has at least one line"),
+        ("found_in", "1", "`custom_rules.no-print.found_in`: it is an array and not integer"),
         ("found_in", "[1]", "`custom_rules.no-print.found_in[0]`: it is a string and not integer"),
         ("found_in", "[\"a\\nb\"]", "`custom_rules.no-print.found_in[0]`: it is more than one line"),
         (

@@ -36,7 +36,7 @@ The contracts of a rule and of a subject are Swift's. A spec gives what their pa
 |---|---|
 | name | what the rule is called everywhere: in a configuration, in a report and on the command line |
 | sentence | what the style holds to be true of every subject of the kind |
-| reason | why the style holds the sentence |
+| reason | why the sentence is held. A rule of a style always has one |
 | limitation | where the rule can be silent though the sentence is false, or speak though it is true. Left out where there is neither |
 | severity | [PLUMB-3](../PLUMB-3/SPEC.md) |
 | examples | [PLUMB-5](../PLUMB-5/SPEC.md) |

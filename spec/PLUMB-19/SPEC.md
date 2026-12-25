@@ -4,7 +4,7 @@ Status: accepted
 
 ## Summary
 
-A configuration may write a rule of its own: a regular expression that no line of certain files matches. It is a rule like any other, with a name, a severity, a reason and examples, and it is for a sentence that can be told from the text of a line.
+A configuration may write a rule of its own: a regular expression that no line of certain files matches. It is a rule like any other, with a name and a severity, and it is for a sentence that can be told from the text of a line.
 
 ## Motivation
 
@@ -14,7 +14,7 @@ A repository holds sentences that no style of others does: a function it has wra
 
 ### The form
 
-`custom_rules` in a [configuration](../PLUMB-11/SPEC.md) is a table. Under the name of each custom rule is a table of these, each required and no other.
+`custom_rules` in a [configuration](../PLUMB-11/SPEC.md) is a table. Under the name of each custom rule is a table of these and no other key. One that may be left out is marked with `?`.
 
 | key | type | what it holds |
 |---|---|---|
@@ -22,9 +22,9 @@ A repository holds sentences that no style of others does: a function it has wra
 | `path` | string | which files it is about, an [exception's pattern](../PLUMB-13/SPEC.md#the-place-of-an-exception) and no content's place |
 | `regex` | string | the [regular expression](#the-regular-expression) that no line of them matches |
 | `message` | string | the [message](../PLUMB-2/SPEC.md#a-finding) of its findings |
-| `reason` | string | why the repository holds the sentence |
-| `found_in` | array of strings | lines the regular expression matches, at least one |
-| `not_found_in` | array of strings | lines it does not match, at least one |
+| `reason?` | string | why the repository holds the sentence |
+| `found_in?` | array of strings | lines the regular expression matches |
+| `not_found_in?` | array of strings | lines it does not match |
 
 ```toml
 [custom_rules.no-print]
@@ -47,7 +47,7 @@ It has a finding at each [line](../PLUMB-7/SPEC.md#lines) of such a file that th
 
 Its sentence is ``No line of a file at `<path>` matches `<regex>`.``, with `path` as it is written from the root of the repository. Its limitation is `The configuration that writes it is not looked at, and nor is a file that has no text.`
 
-**Note.** The configuration that writes the rule holds lines it finds, since its examples are among them.
+**Note.** The configuration that writes the rule may hold lines it finds, its examples among them.
 
 **Note.** A regular expression knows text and not a language: it matches in a comment and in a string as it does in code. A sentence that turns on the difference is a [plugin's](../PLUMB-20/SPEC.md).
 
@@ -65,7 +65,7 @@ It matches a line when it matches any part of it. It is held against the line al
 
 Each line of `found_in` is matched as a line of a file is, and none of `not_found_in` is. A configuration in which one is not so is refused, and the refusal names the line.
 
-**Note.** A regular expression that finds nothing looks like a sound repository. Its examples are what tells the two apart, and they are held at every run since nothing else holds them.
+**Note.** A regular expression that finds nothing looks like a sound repository. An example tells the two apart, and it is held at every run since nothing else holds it.
 
 ### Its name
 
@@ -91,7 +91,7 @@ A rule of a style that a repository only gives the values, such as the names of 
 
 - **One rule of the style whose values are regular expressions.** Every sentence would share one name, one severity and one reason, and disabling one would disable all of them.
 - **More to match with**, such as the kind of a declaration or an expression over several lines. Each would be a word of a language for writing rules, and the next sentence would need another. A sentence that a line does not tell is written in a [plugin](../PLUMB-20/SPEC.md), in a language that is already there.
-- **Leaving the examples out.** The rules least looked at would be the only ones nobody had seen to find anything.
+- **Requiring a reason and examples.** Where the message and the regular expression say all there is to say, whoever writes the rule would say it again to have it read.
 
 ## Notes
 
