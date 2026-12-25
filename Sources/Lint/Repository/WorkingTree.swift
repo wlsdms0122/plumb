@@ -169,6 +169,24 @@ public struct WorkingTree: RepositoryContent {
         }
     }
     
+    /// Those of `paths` that git has no text of in the repository whose root is `folder`: its index has nothing there,
+    /// or an empty file, as `git add --intent-to-add` leaves.
+    public static func untracked(_ paths: [Path], in folder: URL) throws -> [Path] {
+        let git = Git(folder: folder)
+        let empty = Data(try git.line(["hash-object", "--stdin"]).utf8)
+        // `<mode> <object> <stage>`, a tab and the name.
+        let entries = try git.run(["ls-files", "-z", "--stage"]).output.split(separator: 0)
+        let tracked = entries.compactMap { entry -> Path? in
+            let parts = entry.split(separator: UInt8(ascii: "\t"), maxSplits: 1)
+            guard parts.count == 2, parts[0].split(separator: UInt8(ascii: " "))[1] != empty else { return nil }
+            
+            return String(validating: parts[1], as: UTF8.self).map { Path($0) }
+        }
+        let known = Set(tracked)
+        
+        return paths.filter { !known.contains($0) }
+    }
+    
     /// The root of the repository whose working tree holds `folder`, and the path of `folder` in it.
     public static func locate(_ folder: URL) throws -> (root: URL, path: Path) {
         let git = Git(folder: folder)
