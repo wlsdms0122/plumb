@@ -46,7 +46,8 @@ struct TextOutput: Output {
             "\(warnings) warnings",
             "\(report.unused.count) unused",
             "\(report.unread.count) unread",
-            "\(report.ignored) ignored"
+            "\(report.ignored) ignored",
+            "\(report.judgements.count) rules"
         ]
         
         return counts.joined(separator: ", ")

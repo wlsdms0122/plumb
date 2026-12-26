@@ -67,7 +67,7 @@ struct PluginCommandTests {
             plumb.toml: unused: letter-ban at gone.txt
             b.toy: unrooted
             letter-ban: judged 6 of 6, 2 hidden
-            4 errors, 1 warnings, 1 unused, 0 unread, 0 ignored
+            4 errors, 1 warnings, 1 unused, 0 unread, 0 ignored, 3 rules
 
             """)
         #expect(result.error.isEmpty)
@@ -89,7 +89,7 @@ struct PluginCommandTests {
             a.txt: fixed
             c.txt: fixed
             byte-limit: judged 0 of 3, 0 hidden
-            0 errors, 0 warnings, 0 unused, 0 unread, 0 ignored
+            0 errors, 0 warnings, 0 unused, 0 unread, 0 ignored, 3 rules
 
             """)
         #expect(result.status == .clean)
@@ -290,7 +290,7 @@ struct PluginCommandTests {
             plumb.toml:1: error: it has `x` [letter-ban]
             shut.txt: unread: Permission denied
             byte-limit: judged 0 of 1, 0 hidden
-            1 errors, 0 warnings, 0 unused, 1 unread, 0 ignored
+            1 errors, 0 warnings, 0 unused, 1 unread, 0 ignored, 3 rules
 
             """)
         #expect(result.status == .incomplete)
