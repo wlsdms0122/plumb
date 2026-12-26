@@ -4,11 +4,11 @@ Status: accepted
 
 ## Summary
 
-A style is a value: a list of languages and a list of rules. An executable is the commands given one. plumb is the commands with its owner's style, and whoever wants another writes a style and builds an executable around it.
+A style is a value: a list of languages and a list of rules. It reaches a repository in a plugin, which `plumb` is handed, or in an executable built around it. `plumb` itself is the commands with an empty style, so every rule it judges by was handed to it or is the repository's own.
 
 ## Motivation
 
-A repository has sentences of its own beside those of the style it follows, such as the format of a file only it has. If the only way to add one were to change plumb, each such sentence would come to stand in everyone's style. And whoever holds other sentences altogether would have to begin with an engine.
+Whoever runs `plumb` holds sentences of their own, and a repository has some beside those, such as the format of a file only it has. If a command came with a style, everyone would be judged by what its author holds, and each sentence added to it would stand in everyone's. And whoever holds other sentences altogether would have to begin with an engine.
 
 ## Rules
 
@@ -29,9 +29,13 @@ A style is refused when two of its rules have one name, when a name is not a [ru
 
 An executable is the [commands](../PLUMB-16/SPEC.md) given a style. It has its own name, which stands where `plumb` does on the command line, and in everything else the commands are the same: what they take, what they print, how they exit, and `plumb.toml` as the file they read.
 
+`plumb` is the executable whose style has no language and no rule.
+
 ### The rules of a run
 
 A run judges by the rules of the style its executable was given, those of the [plugins](../PLUMB-20/SPEC.md) it is handed, and the [custom rules](../PLUMB-19/SPEC.md) of the repository. No two of them have one name. Wherever a rule came from, a setting, an exception, the report and a fix treat it alike.
+
+A run may have no rule. It is not refused: the repository was judged by all that was asked for, which was nothing, and [the report](../PLUMB-14/SPEC.md#as-text) says by how many rules. A configuration that [asks for a plugin](../PLUMB-20/SPEC.md#asking-for-one) the command was not handed is refused all the same.
 
 ### Holding a style
 
@@ -39,10 +43,11 @@ A style is held by its examples: each rule of it is judged on each of [its examp
 
 ## Interactions
 
-A configuration names the rules it was written for, and a run refuses [one that is not there](../PLUMB-11/SPEC.md#what-is-refused). So a repository written for another style is told so rather than judged by half of it.
+A configuration that names [a rule or a plugin that is not there](../PLUMB-11/SPEC.md#what-is-refused) is refused. So a repository whose configuration names one of another style is told so rather than judged by half of it. Where it names neither, the number of rules in the report is what tells.
 
 ## Alternatives considered
 
-- **A style that is all a plugin's.** The commands would come with no rules, and whoever runs them would have to have the style's program beside them.
+- **A `plumb` with a style in it.** It would judge with nothing beside it, where one with none needs the program of a style to be there and to be handed over at every run. But it would be the tool of whoever holds that style, and any other style would be a guest in it: a rule named as one of its own is would be refused, and nobody could leave its own out.
+- **Refusing a run with no rules.** Nothing would be missing that anyone asked for, and a repository could not begin with a configuration alone.
 
 ## Notes

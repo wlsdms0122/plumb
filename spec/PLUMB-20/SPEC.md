@@ -4,11 +4,11 @@ Status: accepted
 
 ## Summary
 
-A plugin is a program that judges a repository by rules of its own. Whoever runs a command hands it over, the command asks it which rules it has and what they find, and from there on its rules are treated as those of the style. This spec gives what a plugin is, how it is handed over and what is said between the two.
+A plugin is a program that judges a repository by rules of its own: a whole style, or the few that one repository adds. Whoever runs a command hands it over, the command asks it which rules it has and what they find, and from there on they are rules of the run like any other. This spec gives what a plugin is, how it is handed over and what is said between the two.
 
 ## Motivation
 
-A repository can hold a sentence that turns on syntax, on how files relate, or on a format only it has. That takes a program. Built around the whole style, the program is another `plumb`: it has to be built anew whenever the style moves, two repositories with rules of their own have two of them, and what is written to call `plumb` calls neither. What is particular to the repository is the rules alone, so they are what it should have to build.
+A sentence that turns on syntax, on how files relate, or on a format of one product takes a program. If that program were built around the commands, each style would be another `plumb`: a repository that follows a style and adds rules of its own would need a third built of both, it would have to be built anew whenever either moves, and what is written to call `plumb` would call none of them. What is particular to a style is its rules alone, so they are what whoever holds it should have to build.
 
 ## Rules
 
@@ -30,7 +30,7 @@ A command starts no program but `git` and the plugins it is handed. What a repos
 
 `plugins` in a [configuration](../PLUMB-11/SPEC.md) is an array of strings, each the name of a plugin the repository is judged with. It stands in any configuration, and [what they all name holds together](../PLUMB-12/SPEC.md#what-adds-up). A configuration that names one the command was not handed is refused. A plugin that is handed over and named nowhere is taken in all the same.
 
-**Note.** Without its plugins the repository would be judged by half of its rules, and the report would look like a whole one.
+**Note.** Without its plugins the repository would be judged by some of its rules or by none, and the report would look like a whole one.
 
 ### The exchange
 
@@ -93,7 +93,7 @@ Asks what the rules find.
 | `source_roots` | an array of the path of each [source root](../PLUMB-10/SPEC.md) |
 | `settings` | an array of `{ rule, folder, enabled?, values? }`, one for each [setting](../PLUMB-11/SPEC.md#a-setting) of a rule of the plugin. `enabled` is there for a setting of that key, and `values`, as in [`settings`](#settings), for one of values |
 
-What stands in `files` is what the rules of the style are judged on, and the plugin judges the same. A rule about the bytes of a file that has no text reads them at its path.
+What stands in `files` is what every other rule of the run is judged on, and the plugin judges the same. A rule about the bytes of a file that has no text reads them at its path.
 
 **Note.** Such a file may have changed since the command read it. Handing over the bytes would write out every picture and every film of a repository for each question, and no fix is made in them.
 
@@ -151,8 +151,8 @@ A [custom rule](../PLUMB-19/SPEC.md) is for a sentence that a line of text tells
 - **Finding a plugin by its name on the machine.** Which program that is would be the machine's to say, and the caller would not see it.
 - **Leaving the plugin to read the files.** A file saved in between would be judged in two states, and a fix would be counted in one text and written into another. Every round of `fix` would have to say beside it what it had changed.
 - **A binary format for the exchange.** What is said is small beside the files themselves, and JSON is read by every language a plugin may be written in.
-- **Asking the plugin only what a file's syntax is.** A plugin would then give subjects and the rules would still have to be built into the style.
+- **Asking the plugin only what a file's syntax is.** A plugin would then give subjects and the rules would still have to be built into the command.
 
 ## Notes
 
-**Note.** Every text of the repository is written out for each plugin and each round, and a plugin parses again what the command has parsed.
+**Note.** Every text of the repository is written out for each plugin and each round, and each plugin parses for itself what another, or a style in the command, has parsed too.

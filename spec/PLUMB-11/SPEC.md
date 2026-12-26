@@ -61,7 +61,7 @@ The forms do not mix: a table that holds `enabled` or `reason` holds no value of
 
 A reason is a string with something in it other than [white space](../PLUMB-7/SPEC.md#characters).
 
-A rule that no configuration sets judges as [its standard](../PLUMB-4/SPEC.md#the-standard) has it. `enabled = true` is how a rule that a folder above disabled, or gave values, is brought back to what the style says.
+A rule that no configuration sets judges as [its standard](../PLUMB-4/SPEC.md#the-standard) has it. `enabled = true` is how a rule that a folder above disabled, or gave values, is brought back to its standard.
 
 ### What is refused
 

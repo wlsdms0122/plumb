@@ -8,7 +8,7 @@ A configuration may write a rule of its own: a regular expression that no line o
 
 ## Motivation
 
-A repository holds sentences that no style of others does: a function it has wrapped and calls no longer, a word it has given up, a host its links do not point to. Each is told from one line of text, and each belongs in the repository that holds it. With a style alone, holding one means writing it in Swift and building a program for it, which is much to ask for one line of text. And that program is another `plumb`: the one everybody already runs cannot be told the sentence at all.
+A repository holds sentences that no style of others does: a function it has wrapped and calls no longer, a word it has given up, a host its links do not point to. Each is told from one line of text, and each belongs in the repository that holds it. With [plugins](../PLUMB-20/SPEC.md) alone, holding one means writing a program, building it and handing it over at every run, which is much to ask for one line of text.
 
 ## Rules
 
@@ -89,7 +89,7 @@ A rule of a style that a repository only gives the values, such as the names of 
 
 ## Alternatives considered
 
-- **One rule of the style whose values are regular expressions.** Every sentence would share one name, one severity and one reason, and disabling one would disable all of them.
+- **One rule whose values are regular expressions.** Every sentence would share one name, one severity and one reason, and disabling one would disable all of them.
 - **More to match with**, such as the kind of a declaration or an expression over several lines. Each would be a word of a language for writing rules, and the next sentence would need another. A sentence that a line does not tell is written in a [plugin](../PLUMB-20/SPEC.md), in a language that is already there.
 - **Requiring a reason and examples.** Where the message and the regular expression say all there is to say, whoever writes the rule would say it again to have it read.
 

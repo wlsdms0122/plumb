@@ -76,7 +76,7 @@ The place is that of a configuration, with the line where it is known.
 
 ## Interactions
 
-An executable with another style has the same commands under its own name ([PLUMB-17](../PLUMB-17/SPEC.md#an-executable)).
+An executable with a style in it has the same commands under its own name ([PLUMB-17](../PLUMB-17/SPEC.md#an-executable)).
 
 ## Alternatives considered
 

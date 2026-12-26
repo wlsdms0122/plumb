@@ -8,7 +8,7 @@ A report is what was found and what the silence about the rest is worth. It has 
 
 ## Motivation
 
-A report with nothing in it is what a sound repository gives, and also what a rule gives that was handed no subject, a parser that failed, or a source root nobody declared. Told apart nowhere, they are all read as the first.
+A report with nothing in it is what a sound repository gives, and also what a rule gives that was handed no subject, a parser that failed, a source root nobody declared, or a run that had no rule to judge by. Told apart nowhere, they are all read as the first.
 
 ## Rules
 
@@ -52,10 +52,10 @@ unused     = place , ": unused: " , ( "ignored " , pattern | rule , " at " , pat
 unread     = place , ": unread: " , reason ;
 unrooted   = place , ": unrooted" ;
 tally      = rule , ": judged " , count , " of " , count , ", " , count , " hidden" ;
-total      = count , " errors, " , count , " warnings, " , count , " unused, " , count , " unread, " , count , " ignored" ;
+total      = count , " errors, " , count , " warnings, " , count , " unused, " , count , " unread, " , count , " ignored, " , count , " rules" ;
 ```
 
-A `tally` gives judged, read and hidden, in that order. It is written for a rule that judged fewer than were read, that had none to read, or that had a finding hidden. `total` counts the diagnostics of each severity, the unused things, the unread things and the ignored files.
+A `tally` gives judged, read and hidden, in that order. It is written for a rule that judged fewer than were read, that had none to read, or that had a finding hidden. `total` counts the diagnostics of each severity, the unused things, the unread things, the ignored files and the rules of the run.
 
 A control character in anything a command prints on a line is written with the escape a TOML string has for it, the short one where there is one.
 
@@ -93,6 +93,7 @@ What the report means for a shell is the [exit status](../PLUMB-16/SPEC.md#exit-
 
 - **A field that says whether the repository passed.** Whether warnings, or a file that could not be read, are in the way is for whoever asked.
 - **The tally of every rule in the text form.** It would be the longest part of a report about nothing, and the line it exists for would be lost in it.
+- **A line of its own for a run with no rules.** The number of rules says it of every run, and one that had fewer than its reader expects is seen the same way.
 - **The name of each ignored file.** They can be more than everything else in the report, and the patterns that name them are in the configuration.
 - **Hidden findings in the report.** An exception would then hide nothing, and only move it.
 
