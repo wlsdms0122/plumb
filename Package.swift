@@ -44,7 +44,7 @@ let package = Package(
         ),
         .target(name: "LintPlugin", dependencies: ["Lint", "LintProcess"]),
         .target(name: "LintCommandLine", dependencies: ["Lint", "LintPlugin"]),
-        .executableTarget(name: "plumb", dependencies: ["LintCommandLine", "JSilverStyle"]),
+        .executableTarget(name: "plumb", dependencies: ["Lint", "LintCommandLine"]),
         .executableTarget(name: "plumb-jsilver", dependencies: ["JSilverStyle", "Lint", "LintPlugin"]),
         .target(name: "LintTestSupport", dependencies: ["Lint"], path: "Tests/LintTestSupport"),
         .executableTarget(
@@ -64,6 +64,10 @@ let package = Package(
         .testTarget(
             name: "LintCommandLineTests",
             dependencies: ["Lint", "LintCommandLine", "LintTestSupport", "ToyPlugin"]
+        ),
+        .testTarget(
+            name: "PlumbTests",
+            dependencies: ["JSilverStyle", "Lint", "LintProcess", "LintTestSupport", "plumb", "plumb-jsilver"]
         )
     ]
 )
