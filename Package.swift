@@ -11,10 +11,11 @@ let package = Package(
         .library(name: "Lint", targets: ["Lint"]),
         .library(name: "LintSwift", targets: ["LintSwift"]),
         .library(name: "LintMarkdown", targets: ["LintMarkdown"]),
-        .library(name: "LintStyle", targets: ["LintStyle"]),
+        .library(name: "JSilverStyle", targets: ["JSilverStyle"]),
         .library(name: "LintPlugin", targets: ["LintPlugin"]),
         .library(name: "LintCommandLine", targets: ["LintCommandLine"]),
-        .executable(name: "plumb", targets: ["plumb"])
+        .executable(name: "plumb", targets: ["plumb"]),
+        .executable(name: "plumb-jsilver", targets: ["plumb-jsilver"])
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "604.0.0"),
@@ -33,7 +34,7 @@ let package = Package(
         ),
         .target(name: "LintMarkdown", dependencies: ["Lint"]),
         .target(
-            name: "LintStyle",
+            name: "JSilverStyle",
             dependencies: [
                 "Lint",
                 "LintSwift",
@@ -43,7 +44,8 @@ let package = Package(
         ),
         .target(name: "LintPlugin", dependencies: ["Lint", "LintProcess"]),
         .target(name: "LintCommandLine", dependencies: ["Lint", "LintPlugin"]),
-        .executableTarget(name: "plumb", dependencies: ["LintCommandLine", "LintStyle"]),
+        .executableTarget(name: "plumb", dependencies: ["Lint", "LintCommandLine"]),
+        .executableTarget(name: "plumb-jsilver", dependencies: ["JSilverStyle", "Lint", "LintPlugin"]),
         .target(name: "LintTestSupport", dependencies: ["Lint"], path: "Tests/LintTestSupport"),
         .executableTarget(
             name: "ToyPlugin",
@@ -57,11 +59,15 @@ let package = Package(
             dependencies: ["Lint", "LintSwift", .product(name: "SwiftSyntax", package: "swift-syntax")]
         ),
         .testTarget(name: "LintMarkdownTests", dependencies: ["Lint", "LintMarkdown"]),
-        .testTarget(name: "LintStyleTests", dependencies: ["Lint", "LintSwift", "LintStyle", "LintTestSupport"]),
+        .testTarget(name: "JSilverStyleTests", dependencies: ["Lint", "LintSwift", "JSilverStyle", "LintTestSupport"]),
         .testTarget(name: "LintPluginTests", dependencies: ["Lint", "LintPlugin", "LintTestSupport", "ToyPlugin"]),
         .testTarget(
             name: "LintCommandLineTests",
             dependencies: ["Lint", "LintCommandLine", "LintTestSupport", "ToyPlugin"]
+        ),
+        .testTarget(
+            name: "PlumbTests",
+            dependencies: ["JSilverStyle", "Lint", "LintProcess", "LintTestSupport", "plumb", "plumb-jsilver"]
         )
     ]
 )

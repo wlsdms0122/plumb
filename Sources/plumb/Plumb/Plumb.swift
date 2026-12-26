@@ -6,8 +6,8 @@
 //
 
 import Foundation
+import Lint
 import LintCommandLine
-import LintStyle
 
 @main
 struct Plumb {
@@ -16,7 +16,7 @@ struct Plumb {
     // MARK: - Public
     static func main() {
         let folder = URL(filePath: FileManager.default.currentDirectoryPath, directoryHint: .isDirectory)
-        let runner = CommandRunner(name: "plumb", style: .jsilver)
+        let runner = CommandRunner(name: "plumb", style: Style(languages: [], rules: []))
         let result = runner.run(Array(CommandLine.arguments.dropFirst()), in: folder)
         
         print(result.output, terminator: "")

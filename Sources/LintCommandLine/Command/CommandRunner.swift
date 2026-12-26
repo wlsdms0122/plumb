@@ -24,7 +24,7 @@ public struct CommandRunner: Sendable {
             usage:
             \(commands.joined())
             A repository says its own part in \(Configuration.fileName), in any of its folders.
-            A plugin is a program with rules of its own, which are judged with the others.
+            A plugin is a program with rules, which are judged with any others there are.
             The exit status is 0 without errors, 1 with, and 2 where not everything was judged or written.
 
             """

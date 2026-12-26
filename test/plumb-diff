@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Runs tool/plumb-diff over repositories made for it, by the plumb on PATH.
+"""Runs tool/plumb-diff over repositories made for it, by the plumb and the plumb-jsilver on PATH.
 
 usage: test/plumb-diff
 """
 
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
 
 TOOL = pathlib.Path(__file__).resolve().parent.parent / "tool/plumb-diff"
+JSILVER = shutil.which("plumb-jsilver") or sys.exit("there is no plumb-jsilver on PATH")
 CONFIGURATION = 'source_roots = ["Sources/*"]\n'
 PLUGIN = '''#!/usr/bin/env python3
 """Finds each text file that begins with `later `, and takes that out."""
@@ -73,6 +75,10 @@ class Repository:
 
         return result.returncode, result.stdout, result.stderr
 
+    def judge(self, *arguments, folder=".", environment=None):
+        """Runs it with the style of JSilver."""
+        return self.run(*arguments, "--plugin", JSILVER, folder=folder, environment=environment)
+
 
 def swift(name, body):
     """A source with nothing to find but what `body` brings."""
@@ -106,7 +112,7 @@ def old_finding(repository):
     repository.branch()
     repository.put("Sources/App/Leaf/Leaf.swift", swift("Leaf", CLEAN))
 
-    status, output, _ = repository.run("check", "develop")
+    status, output, _ = repository.judge("check", "develop")
 
     assert status == 0 and "Page.swift" not in output, output
 
@@ -117,9 +123,9 @@ def finding_of_changed_file(repository):
     repository.branch()
     repository.put("Sources/App/Page/Page.swift", swift("Page", WRONG.replace("width", "height")))
 
-    uncommitted = repository.run("check", "develop")
+    uncommitted = repository.judge("check", "develop")
     repository.commit()
-    committed = repository.run("check", "develop")
+    committed = repository.judge("check", "develop")
 
     assert uncommitted == committed, f"{uncommitted}\n{committed}"
     assert committed[0] == 1 and "Page.swift:10: error" in committed[1], committed[1]
@@ -131,7 +137,7 @@ def finding_elsewhere(repository):
     repository.branch()
     repository.put("Sources/App/Page/Page.swift", swift("Page", CLEAN))
 
-    status, output, _ = repository.run("check", "develop")
+    status, output, _ = repository.judge("check", "develop")
 
     assert status == 1 and "Sources/App/Page/Leaf: error" in output, output
 
@@ -143,7 +149,7 @@ def nested_configuration(repository):
     repository.branch()
     (repository.folder / "Sources/App/plumb.toml").unlink()
 
-    status, output, _ = repository.run("check", "develop")
+    status, output, _ = repository.judge("check", "develop")
 
     assert status == 0 and "Page.swift" not in output, output
 
@@ -156,7 +162,7 @@ def new_configuration(repository):
     repository.branch()
     repository.put("plumb.toml", CONFIGURATION)
 
-    status, output, _ = repository.run("check", "develop")
+    status, output, _ = repository.judge("check", "develop")
 
     assert status == 0 and "error:" not in output, output
 
@@ -170,7 +176,7 @@ def new_source_root(repository):
     repository.put("Sources/App/plumb.toml", 'source_roots = ["Macro"]\n')
     repository.put("Sources/App/Macro/Mark/Mark.swift", swift("Mark", CLEAN))
 
-    status, output, error = repository.run("check", "develop")
+    status, output, error = repository.judge("check", "develop")
 
     assert status == 1 and "Leaf.swift:10: error" in output and "Page.swift" not in output, output + error
 
@@ -183,7 +189,7 @@ def fixing(repository):
     (repository.folder / "link.swift").symlink_to("Sources/App/Leaf/Leaf.swift")
     repository.git("add", "--all")
 
-    status, output, _ = repository.run("fix", "develop", folder="Sources/App")
+    status, output, _ = repository.judge("fix", "develop", folder="Sources/App")
 
     assert status == 0 and "Sources/App/Leaf/Leaf.swift: fixed" in output, output
     assert ";" not in (repository.folder / "Sources/App/Leaf/Leaf.swift").read_text()
@@ -198,12 +204,12 @@ def untracked_fixing(repository):
     repository.put("Sources/App/Leaf/Leaf.swift", swift("Leaf", WRONG))
     paths = [repository.folder / f"Sources/App/{name}/{name}.swift" for name in ("Page", "Leaf")]
 
-    status, output, error = repository.run("fix", "develop")
+    status, output, error = repository.judge("fix", "develop")
 
     assert status == 2 and not output and "`Sources/App/Leaf/Leaf.swift`; " in error, output + error
     assert all(";" in path.read_text() for path in paths)
 
-    status, output, error = repository.run("fix", "develop", "--allow-untracked")
+    status, output, error = repository.judge("fix", "develop", "--allow-untracked")
 
     assert status == 0 and output.count(": fixed\n") == 2, output + error
     assert not any(";" in path.read_text() for path in paths)
@@ -246,14 +252,23 @@ def hook(repository):
     repository.branch()
     environment = {"GIT_DIR": ".git", "GIT_INDEX_FILE": ".git/index.of-hook"}
 
-    assert repository.run("check", "develop", environment=environment) == repository.run("check", "develop")
+    assert repository.judge("check", "develop", environment=environment) == repository.judge("check", "develop")
+
+
+def without_rules(repository):
+    """With no rule nothing is found, and the total says that there was none."""
+    repository.put("Sources/App/Page/Page.swift", swift("Page", CLEAN))
+    repository.branch()
+    repository.put("Sources/App/Page/Page.swift", swift("Page", WRONG))
+
+    assert repository.run("check", "develop") == (0, "1 files changed, 0 errors, 0 warnings, 0 rules\n", "")
 
 
 def leaving_no_worktree(repository):
     """No worktree is left behind."""
     repository.put("Sources/App/Page/Page.swift", swift("Page", CLEAN))
     repository.branch()
-    status, output, error = repository.run("check", "develop")
+    status, output, error = repository.judge("check", "develop")
 
     assert status == 0, output + error
 
@@ -283,7 +298,7 @@ def refusal(repository):
 
 for function in (
     old_finding, finding_of_changed_file, finding_elsewhere, nested_configuration, new_configuration,
-    new_source_root, fixing, untracked_fixing, plugin, plugin_fixing, hook, leaving_no_worktree, refusal
+    new_source_root, fixing, untracked_fixing, plugin, plugin_fixing, hook, without_rules, leaving_no_worktree, refusal
 ):
     test(function)
 

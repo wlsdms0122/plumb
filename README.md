@@ -2,16 +2,19 @@
 
 Reads a repository without running it and points at each place that departs from a style.
 
+It comes with no style. The rules are those of the programs it is handed, its [plugins](#write-a-plugin), and those a repository writes in its [configuration](#configure). One style is built beside it, [that of its owner](#the-style-of-jsilver):
+
 ```
-$ plumb check
+$ plumb check --plugin ~/bin/plumb-jsilver
 package/Sources/App/Page/Leaf: error: `Page` holds sources, so it is a module and `Leaf` cannot be in it; put them side by side [folder-kind]
 package/Sources/App/Page/Page.swift:14: error: no item follows this comma; take it out [trailing-comma]
 package/Package.swift: unrooted
 specification-citation: judged 0 of 41, 0 hidden
-2 errors, 0 warnings, 0 unused, 0 unread, 0 ignored
+tier-direction: judged 0 of 6, 0 hidden
+2 errors, 0 warnings, 0 unused, 0 unread, 0 ignored, 102 rules
 ```
 
-What is wrong comes first, then what the silence about the rest is worth: what could not be read, which source stands in no source root, and which rule did not judge everything of its kind. A rule with no line judged all of it.
+What is wrong comes first, then what the silence about the rest is worth: what could not be read, which source stands in no source root, which rule did not judge everything of its kind, and how many rules there were. A rule with no line judged all of it.
 
 ## Run
 
@@ -23,7 +26,7 @@ plumb fix [path ...] [--allow-untracked]    mends what can be mended and tells t
 plumb rule [name [path]]                    lists the rules, or shows one, and with a path the setting in force there
 ```
 
-Each takes `--plugin <program>`, any number of times: a program with [rules of its own](#write-a-plugin), which are judged with the others.
+Each takes `--plugin <program>`, any number of times: the path of a program with rules, which are judged together. With none, and no rule in a configuration, nothing is judged, and the report ends with `0 rules`.
 
 The repository is the one around the folder it is run in. A path narrows what is told, never what is read: a circle of modules is seen from the whole repository or not at all.
 
@@ -47,7 +50,7 @@ plumb-diff fix <base>     mends those files first
 
 Paths alone would not do. A finding stands at the place that is wrong, and a change can make a place wrong that it did not touch: a file put into a folder of folders is found at the folders beside it.
 
-It is a script that runs `plumb`, both on `PATH`, and it exits as `plumb` does. It takes `--plugin <program>` too, and with `fix` `--allow-untracked`, and hands them on. A file that is new on the branch has to be added before `fix`, or allowed. It reads the older state in a worktree of its own, so what is being worked on is left as it is.
+It is a script that runs `plumb`, both on `PATH`, and it exits as `plumb` does. It takes `--plugin <program>` as `plumb` does, and with `fix` `--allow-untracked`, and hands them on. A file that is new on the branch has to be added before `fix`, or allowed. It reads the older state in a worktree of its own, so what is being worked on is left as it is.
 
 ## Configure
 
@@ -58,7 +61,7 @@ It is a script that runs `plumb`, both on `PATH`, and it exits as `plumb` does. 
 source_roots = ["package/Sources/*", "package/Tests/*"]
 
 # The plugins it is judged with, by their names. A command that is not handed one of them judges nothing.
-plugins = ["app-rules"]
+plugins = ["jsilver", "app-rules"]
 
 # Files to pass over, as if they were not there.
 ignored = ["package/Sources/Generated/**"]
@@ -92,7 +95,7 @@ found_in = ['print("ready")']
 not_found_in = ['logger.info("ready")']
 ```
 
-It holds in its folder and in everything below. For each rule the nearest configuration that sets it is the one in force, and `enabled = true` brings back what the style says. Source roots, ignored files, exceptions, custom rules and plugins of all configurations hold together. Every path is written from the folder the file is in, without a `./` before it. In a pattern `*` is any part of one name and `**` any number of names.
+It holds in its folder and in everything below. For each rule the nearest configuration that sets it is the one in force, and `enabled = true` brings back its standard, what it judges by where nothing sets it. Source roots, ignored files, exceptions, custom rules and plugins of all configurations hold together. Every path is written from the folder the file is in, without a `./` before it. In a pattern `*` is any part of one name and `**` any number of names.
 
 A custom rule is one that a line of text tells. The regular expression is one that Swift's `Regex` reads, and matches any part of a line. `reason`, `found_in` and `not_found_in` may be left out. The rule is held to the examples it has at every run: each line of `found_in` is matched, and none of `not_found_in` is. It judges the files that `path` matches, but for the configuration that writes it, and from there on it is a rule like any other: `plumb rule` shows it, a setting disables it, and an exception hides what it finds. It has a name of its own, and only its configuration and those below know it. A sentence that a line does not tell takes [a plugin](#write-a-plugin).
 
@@ -100,14 +103,25 @@ What a configuration has wrong is refused, with its place, and nothing is judged
 
 The files are those git tracks and those it neither tracks nor ignores. A symbolic link is none of them, and a repository inside this one is its own.
 
+## The style of JSilver
+
+`swift build` builds `plumb-jsilver` beside `plumb`: the rules that plumb's owner keeps, on the layout of a Swift package, its files, names and comments, and on prose. It is a plugin like any other, and plumb knows nothing of it.
+
+```
+plumb rule --plugin .build/release/plumb-jsilver              lists its rules
+plumb rule folder-kind --plugin .build/release/plumb-jsilver  shows one
+```
+
+A repository that keeps it has `plugins = ["jsilver"]` in its `plumb.toml`.
+
 ## Add a rule
 
-A rule is one sentence of the style, as a function from a subject to the places where the sentence is false. It is one file:
+A rule is one sentence of a style, as a function from a subject to the places where the sentence is false. It is one file:
 
 ```swift
 //
 //  Semicolon.swift
-//  LintStyle
+//  JSilverStyle
 //
 //  Created by JSilver on 12/24/26.
 //
@@ -161,7 +175,7 @@ struct Semicolon: Rule {
 }
 ```
 
-and one line in the list, `Sources/LintStyle/Style/Style+JSilver.swift`. The rule of that name in the package also parts two statements on one line, and passes over a semicolon that Swift needs. The tests hold every rule in the list to its examples, and fail one that has no example with a finding or none without, or an example with nothing for the rule to judge. An example that needs source roots or values has a `configuration`, the text of its `plumb.toml`.
+and one line in the list of its style, here `Sources/JSilverStyle/Style/Style+JSilver.swift`. The rule of that name in the package also parts two statements on one line, and passes over a semicolon that Swift needs. The tests hold every rule in the list to its examples, and fail one that has no example with a finding or none without, or an example with nothing for the rule to judge. An example that needs source roots or values has a `configuration`, the text of its `plumb.toml`.
 
 A finding has a fix where the rule is an error, one text alone is right, and the file that the subject is shows which. The fix edits that file and no other.
 
@@ -194,9 +208,9 @@ The stored properties of a rule are the values a repository can give, under keys
 
 ## Write a plugin
 
-A sentence of one repository alone that no line of text tells is a rule in a program of that repository, a plugin. `plumb` stays as it is: it is handed the program, asks it which rules it has and what they find, and treats them as its own. It starts no program but `git` and those it is handed.
+A plugin is a program with rules: a style that many repositories keep, or the few sentences of one that no line of text tells. `plumb` is handed the program and asks it which rules it has and what they find. It starts no program but `git` and those it is handed.
 
-A plugin in Swift is a package, here in the folder `rules` of a repository with a checkout of this one beside it. The files are without the headers and the marks that `plumb` asks for, and it reads them like any other. `rules/Package.swift`:
+A plugin in Swift is a package, here in the folder `rules` of a repository with a checkout of this one beside it. The files are without the headers and the marks that the style of JSilver asks for. `rules/Package.swift`:
 
 ```swift
 // swift-tools-version: 6.3
@@ -224,7 +238,7 @@ let package = Package(
 )
 ```
 
-`rules/Sources/AppRules/AppRules.swift`, its name and [its style](#use-another-style):
+`rules/Sources/AppRules/AppRules.swift`, its name and its style, the languages and the rules:
 
 ```swift
 import Lint
@@ -291,16 +305,16 @@ swift build -c release --package-path rules
 plumb check --plugin rules/.build/release/AppRules
 ```
 
-With `plugins = ["app-rules"]` in a `plumb.toml` the repository says that it is not judged without it. A rule on the syntax of Swift has `SwiftLanguage()` among the languages and `LintSwift` among the dependencies. No rule of a plugin has the name of one that is there already. What it prints goes to the standard error.
+With `plugins = ["app-rules"]` in a `plumb.toml` the repository says that it is not judged without it. A rule on the syntax of Swift has `SwiftLanguage()` among the languages and `LintSwift` among the dependencies. A style may take the rules of another and add to them, as `Style(languages: Style.jsilver.languages, rules: Style.jsilver.rules + [MyRule.self])` does with the library `JSilverStyle`. No two plugins of a run have a rule of one name. What a plugin prints goes to the standard error.
 
 A plugin may be written in any language: it is a program that reads one question in JSON and writes one answer. [PLUMB-20](spec/PLUMB-20/SPEC.md#the-exchange) has the three questions.
 
-## Use another style
+## Build a tool of your own
 
-`Lint` knows no language and no style. A package that depends on `LintCommandLine` makes a tool of its own rules, or of these and more:
+`Lint` knows no language and no style. A package that depends on `LintCommandLine` makes a tool with a style in it, which judges by that style with nothing handed to it:
 
 ```swift
-let style = Style(languages: Style.jsilver.languages, rules: Style.jsilver.rules + [MyRule.self])
+let style = Style(languages: [], rules: [MyRule.self])
 let result = CommandRunner(name: "my-lint", style: style).run(arguments, in: folder)
 ```
 

@@ -144,7 +144,8 @@ def main(verb, base, allowed, plugins):
         print(f"{failure['place']}: unread: {failure['reason']}")
 
     errors = sum(diagnostic["severity"] == "error" for diagnostic in told)
-    print(f"{len(changed)} files changed, {errors} errors, {len(told) - errors} warnings")
+    counts = f"{errors} errors, {len(told) - errors} warnings, {len(now['rules'])} rules"
+    print(f"{len(changed)} files changed, {counts}")
 
     if now["unread"] or not is_written:
         return 2
