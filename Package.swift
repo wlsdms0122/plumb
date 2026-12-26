@@ -14,7 +14,8 @@ let package = Package(
         .library(name: "JSilverStyle", targets: ["JSilverStyle"]),
         .library(name: "LintPlugin", targets: ["LintPlugin"]),
         .library(name: "LintCommandLine", targets: ["LintCommandLine"]),
-        .executable(name: "plumb", targets: ["plumb"])
+        .executable(name: "plumb", targets: ["plumb"]),
+        .executable(name: "plumb-jsilver", targets: ["plumb-jsilver"])
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "604.0.0"),
@@ -44,6 +45,7 @@ let package = Package(
         .target(name: "LintPlugin", dependencies: ["Lint", "LintProcess"]),
         .target(name: "LintCommandLine", dependencies: ["Lint", "LintPlugin"]),
         .executableTarget(name: "plumb", dependencies: ["LintCommandLine", "JSilverStyle"]),
+        .executableTarget(name: "plumb-jsilver", dependencies: ["JSilverStyle", "Lint", "LintPlugin"]),
         .target(name: "LintTestSupport", dependencies: ["Lint"], path: "Tests/LintTestSupport"),
         .executableTarget(
             name: "ToyPlugin",
