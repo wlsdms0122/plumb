@@ -8,15 +8,15 @@ reason = "the initializer refuses no string, and a static constant cannot throw"
 
 [[exceptions]]
 rule = "text-language"
-path = "Sources/LintStyle/Comment/CommentLanguage.swift"
+path = "Sources/JSilverStyle/Comment/CommentLanguage.swift"
 reason = "the examples of a rule on languages are in them"
 
 [[exceptions]]
 rule = "text-language"
-path = "Sources/LintStyle/Prose/AwkwardWord.swift"
+path = "Sources/JSilverStyle/Prose/AwkwardWord.swift"
 reason = "the words it knows are Korean, and so are its examples"
 
 [[exceptions]]
 rule = "text-language"
-path = "Sources/LintStyle/Prose/ReadmeLanguage.swift"
+path = "Sources/JSilverStyle/Prose/ReadmeLanguage.swift"
 reason = "the examples of a rule on languages are in them"

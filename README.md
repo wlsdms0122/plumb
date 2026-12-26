@@ -107,7 +107,7 @@ A rule is one sentence of the style, as a function from a subject to the places 
 ```swift
 //
 //  Semicolon.swift
-//  LintStyle
+//  JSilverStyle
 //
 //  Created by JSilver on 12/24/26.
 //
@@ -161,7 +161,7 @@ struct Semicolon: Rule {
 }
 ```
 
-and one line in the list, `Sources/LintStyle/Style/Style+JSilver.swift`. The rule of that name in the package also parts two statements on one line, and passes over a semicolon that Swift needs. The tests hold every rule in the list to its examples, and fail one that has no example with a finding or none without, or an example with nothing for the rule to judge. An example that needs source roots or values has a `configuration`, the text of its `plumb.toml`.
+and one line in the list, `Sources/JSilverStyle/Style/Style+JSilver.swift`. The rule of that name in the package also parts two statements on one line, and passes over a semicolon that Swift needs. The tests hold every rule in the list to its examples, and fail one that has no example with a finding or none without, or an example with nothing for the rule to judge. An example that needs source roots or values has a `configuration`, the text of its `plumb.toml`.
 
 A finding has a fix where the rule is an error, one text alone is right, and the file that the subject is shows which. The fix edits that file and no other.
 

@@ -6,8 +6,8 @@
 //
 
 import Foundation
+import JSilverStyle
 import LintCommandLine
-import LintStyle
 
 @main
 struct Plumb {
