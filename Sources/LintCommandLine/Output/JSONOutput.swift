@@ -32,7 +32,7 @@ struct JSONOutput: Output {
         let configuration: String
         let rule: String?
         let pattern: String
-        let text: String?
+        let regex: String?
     }
     
     private struct UnreadObject: Encodable {
@@ -67,7 +67,7 @@ struct JSONOutput: Output {
                     configuration: entry.configuration.text,
                     rule: entry.rule?.text,
                     pattern: entry.pattern,
-                    text: entry.text
+                    regex: entry.expression
                 )
             },
             unread: report.unread.map { UnreadObject(place: $0.place.text, reason: $0.reason) },

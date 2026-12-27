@@ -34,7 +34,7 @@ struct PluginCommandTests {
                 [[exceptions]]
                 rule = "letter-ban"
                 path = "old.txt"
-                text = "x"
+                regex = "x"
                 reason = "It is old."
 
                 [[exceptions]]

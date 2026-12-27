@@ -10,15 +10,15 @@ struct Exception: Hashable {
     // MARK: - Property
     let rule: RuleName
     let pattern: Pattern
-    /// The text of the line that is meant, without the white space at its ends. Without one the whole place is.
-    let text: String?
+    /// The regular expression, as it is written, that a line that is meant matches. Without one the whole place is.
+    let expression: String?
     let reason: String
     
     // MARK: - Initializer
     /// The exception that `value` writes under `path`, in a configuration at the root or below it that `rules` are
     /// there for.
     init(_ value: Value, at path: String, isAtRoot: Bool, rules: [RuleName: RuleDeclaration]) throws(ValueError) {
-        let table = try ValueTable(value, at: path, keys: ["rule", "path", "text", "reason"])
+        let table = try ValueTable(value, at: path, keys: ["rule", "path", "regex", "reason"])
         let rule = try table.string("rule")
         guard rules[RuleName(rule)] != nil else {
             throw .invalidValue(key: table.path(of: "rule"), reason: "there is no rule `\(rule)`")
@@ -34,13 +34,13 @@ struct Exception: Hashable {
                 reason: "`\(written)` is no path, and only the configuration at the root speaks of it"
             )
         }
-        guard !pattern.isContent || table["text"] == nil else {
-            throw .invalidValue(key: table.path(of: "text"), reason: "`\(written)` is no file and has no lines")
+        guard !pattern.isContent || table["regex"] == nil else {
+            throw .invalidValue(key: table.path(of: "regex"), reason: "`\(written)` is no file and has no lines")
         }
         
         self.rule = RuleName(rule)
         self.pattern = pattern
-        self.text = table["text"] == nil ? nil : try table.string("text")
+        self.expression = table["regex"] == nil ? nil : try LineExpression(under: "regex", in: table).text
         self.reason = try table.reason("reason")
     }
     

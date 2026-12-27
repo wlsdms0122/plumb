@@ -15,22 +15,22 @@ public struct UnusedEntry: Hashable, Sendable {
     public let rule: RuleName?
     /// As it is written there.
     public let pattern: String
-    /// The text of an exception that has one.
-    public let text: String?
+    /// The regular expression of an exception that has one, as it is written there.
+    public let expression: String?
     
     // MARK: - Initializer
     init(configuration: Path, ignoring pattern: Pattern) {
         self.configuration = configuration
         self.rule = nil
         self.pattern = pattern.text
-        self.text = nil
+        self.expression = nil
     }
     
     init(configuration: Path, excepting exception: Exception) {
         self.configuration = configuration
         self.rule = exception.rule
         self.pattern = exception.pattern.text
-        self.text = exception.text
+        self.expression = exception.expression
     }
     
     // MARK: - Public

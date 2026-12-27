@@ -38,25 +38,18 @@ struct CustomRule: Sendable {
             throw .invalidValue(key: table.path(of: "path"), reason: "`\(path)` is no pattern of paths")
         }
         
-        let expression = try table.string("regex")
-        let line: LineExpression
-        do {
-            line = try LineExpression(expression)
-        } catch {
-            throw .invalidValue(key: table.path(of: "regex"), reason: "it does not read: \(error)")
-        }
-        
-        let found = try Self.examples("found_in", in: table, of: line, areFound: true)
-        let notFound = try Self.examples("not_found_in", in: table, of: line, areFound: false)
+        let expression = try LineExpression(under: "regex", in: table)
+        let found = try Self.examples("found_in", in: table, of: expression, areFound: true)
+        let notFound = try Self.examples("not_found_in", in: table, of: expression, areFound: false)
         let folder = configuration.parent ?? .root
         let place = pattern.text(from: folder)
         self.message = try table.line("message")
-        self.expression = expression
+        self.expression = expression.text
         self.configuration = configuration
         self.pattern = pattern
         self.declaration = RuleDeclaration(
             name: RuleName(name),
-            sentence: "No line of a file at `\(place)` matches `\(expression)`.",
+            sentence: "No line of a file at `\(place)` matches `\(expression.text)`.",
             reason: table["reason"] == nil ? nil : try table.line("reason"),
             limitation: "The configuration that writes it is not looked at, and nor is a file that has no text.",
             severity: severity,

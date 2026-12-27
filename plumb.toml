@@ -4,7 +4,7 @@ source_roots = ["Sources/*", "Tests/*"]
 [[exceptions]]
 rule = "force-unwrap"
 path = "Sources/Lint/Repository/Model/Extension/CodingUserInfoKey+Folder.swift"
-text = "static let folder = CodingUserInfoKey(rawValue: \"plumb.folder\")!"
+regex = 'CodingUserInfoKey\(rawValue: "[^"]+"\)!'
 reason = "the initializer refuses no string, and a static constant cannot throw"
 
 [[exceptions]]

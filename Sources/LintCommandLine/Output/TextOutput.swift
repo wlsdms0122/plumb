@@ -29,7 +29,7 @@ struct TextOutput: Output {
     private func text(of entry: UnusedEntry) -> String {
         guard let rule = entry.rule else { return "ignored \(entry.pattern)" }
         
-        return "\(rule) at \(entry.pattern)" + (entry.text.map { ": \($0)" } ?? "")
+        return "\(rule) at \(entry.pattern)" + (entry.expression.map { ": \($0)" } ?? "")
     }
     
     /// Whether the silence of a rule is worth less than it looks: it did not judge all of its kind, or had something

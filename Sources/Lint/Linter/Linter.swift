@@ -22,6 +22,13 @@ public struct Linter: Sendable {
         let index: Int
     }
     
+    /// An exception, read to be held against findings.
+    private struct ExceptionMatcher {
+        let place: ExceptionPlace
+        let pattern: Pattern
+        let expression: LineExpression?
+    }
+    
     // MARK: - Property
     private let languages: [any Language]
     /// Those there are whatever a repository holds.
@@ -69,7 +76,7 @@ public struct Linter: Sendable {
         let results = try configurations.sources.map { source in
             try source.judge(repository, by: configurations.settings)
         }
-        let outcomes = results.flatMap(\.rules).map { outcome(of: $0, in: repository, as: configurations) }
+        let outcomes = try results.flatMap(\.rules).map { try outcome(of: $0, in: repository, as: configurations) }
         
         return Report(
             diagnostics: outcomes.flatMap(\.diagnostics),
@@ -87,11 +94,12 @@ public struct Linter: Sendable {
         of result: RuleResult,
         in repository: Repository,
         as configurations: ConfigurationTree
-    ) -> Outcome {
+    ) throws -> Outcome {
+        let exceptions = try exceptions(of: result.rule.name, in: configurations)
         var used: Set<ExceptionPlace> = []
         let shown = result.findings.filter { finding in
-            let hiding = exceptions(of: result.rule.name, hiding: finding, in: repository, as: configurations)
-            used.formUnion(hiding)
+            let hiding = exceptions.filter { hides($0, finding, in: repository) }
+            used.formUnion(hiding.map(\.place))
             
             return hiding.isEmpty
         }
@@ -117,33 +125,30 @@ public struct Linter: Sendable {
     
     private func exceptions(
         of rule: RuleName,
-        hiding finding: Finding,
-        in repository: Repository,
-        as configurations: ConfigurationTree
-    ) -> [ExceptionPlace] {
-        let place = finding.location.place
-        
-        return configurations.configurations.flatMap { configuration in
-            configuration.exceptions.enumerated()
-                .filter { _, exception in
-                    exception.rule == rule
-                        && exception.pattern.matches(place, from: configuration.folder)
-                        && (exception.text == nil || exception.text == text(at: finding.location, in: repository))
-                }
-                .map { ExceptionPlace(configuration: configuration.path, index: $0.offset) }
+        in configurations: ConfigurationTree
+    ) throws -> [ExceptionMatcher] {
+        try configurations.configurations.flatMap { configuration in
+            try configuration.exceptions.enumerated().filter { $0.element.rule == rule }.map { index, exception in
+                ExceptionMatcher(
+                    place: ExceptionPlace(configuration: configuration.path, index: index),
+                    pattern: exception.pattern,
+                    expression: try exception.expression.map { try LineExpression($0) }
+                )
+            }
         }
     }
     
-    /// The line at `location` without the white space at its ends, or none where there is no line.
-    private func text(at location: Location, in repository: Repository) -> String? {
-        guard
-            let line = location.line,
-            let text = file(at: location.place, in: repository)?.lines.dropFirst(line - 1).first
-        else { return nil }
+    private func hides(_ exception: ExceptionMatcher, _ finding: Finding, in repository: Repository) -> Bool {
+        let folder = exception.place.configuration.parent ?? .root
+        guard exception.pattern.matches(finding.location.place, from: folder) else { return false }
+        guard let expression = exception.expression else { return true }
         
-        let start = text.drop { $0.isWhiteSpace }
-        
-        return start.lastIndex { !$0.isWhiteSpace }.map { String(start[...$0]) } ?? ""
+        return line(at: finding.location, in: repository).map(expression.matches) ?? false
+    }
+    
+    /// The line at `location`, or none where there is no line.
+    private func line(at location: Location, in repository: Repository) -> Substring? {
+        location.line.flatMap { file(at: location.place, in: repository)?.lines.dropFirst($0 - 1).first }
     }
     
     /// What the configurations say that nothing answers to, in the order it is written.
