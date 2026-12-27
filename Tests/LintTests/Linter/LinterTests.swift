@@ -250,7 +250,7 @@ struct LinterTests {
         #expect(report.judgements.first == Judgement(rule: "commit-title", read: 2, judged: 2, hidden: 0))
     }
     
-    @Test("An exception hides what it matches from its own folder, by place or by the text of the line")
+    @Test("An exception hides what it matches from its own folder, by place or by the line")
     func hidesExcepted() throws {
         // Given
         let contents = contents([
@@ -264,7 +264,7 @@ struct LinterTests {
                 [[exceptions]]
                 rule = "word-ban"
                 path = "**/*.txt"
-                text = "bad one"
+                regex = "d one"
                 reason = "It is old."
 
                 [[exceptions]]
@@ -288,19 +288,31 @@ struct LinterTests {
         #expect(report.unused.isEmpty)
     }
     
-    @Test("The text of a line is what is between its spaces, tabs and carriage returns, and nothing else is left out")
-    func readsLineText() throws {
+    @Test("An exception and a custom rule match a line alike", arguments: [
+        ("a b", "a bad", true),
+        ("^a", " a bad", false),
+        ("d$", "a bad\r", true),
+        ("BAD", "a bad", false),
+        ("\\bbad", "a.bad", true),
+        ("\\bbad", "abad", false)
+    ])
+    func matchesLine(regex: String, line: String, isMatched: Bool) throws {
         // Given
         let contents = contents([
             "plumb.toml": """
                 [[exceptions]]
                 rule = "word-ban"
-                path = "*.txt"
-                text = "a bad"
+                path = "a.txt"
+                regex = '\(regex)'
                 reason = "It is old."
+                
+                [custom_rules.no-match]
+                severity = "error"
+                path = "a.txt"
+                regex = '\(regex)'
+                message = "it matches"
                 """,
-            "a.txt": " \ta bad\t\r",
-            "b.txt": "\u{A0}a bad"
+            "a.txt": line
         ])
         let sut = try Linter(style: style)
         
@@ -308,9 +320,65 @@ struct LinterTests {
         let report = try sut.report(on: contents)
         
         // Then
-        #expect(report.diagnostics.filter { $0.rule == "word-ban" }.map(\.location.description) == [
-            "b.txt:1", "plumb.toml:4"
+        let rules = report.diagnostics.filter { $0.location.place == .path("a.txt") }.map(\.rule)
+        #expect(rules == [isMatched ? "no-match" : "word-ban"])
+        #expect(report.unused.count == (isMatched ? 0 : 1))
+    }
+    
+    @Test("One exception hides every finding at a line it matches, and is unused when it hides none", arguments: [
+        ("bad one\nbad two\ngood one\nbad one", 2, ["a.txt:2"], 0),
+        ("bad two\nbad one", 1, ["a.txt:1"], 0),
+        ("bad two\ngood one", 0, ["a.txt:1"], 1)
+    ])
+    func hidesMany(text: String, hidden: Int, places: [String], unused: Int) throws {
+        // Given
+        let contents = contents([
+            "plumb.toml": """
+                [[exceptions]]
+                rule = "word-ban"
+                path = "a.txt"
+                regex = "one"
+                reason = "It is old."
+                """,
+            "a.txt": text
         ])
+        let sut = try Linter(style: style)
+        
+        // When
+        let report = try sut.report(on: contents)
+        
+        // Then
+        let judgement = report.judgements.first { $0.rule == "word-ban" }
+        #expect(report.diagnostics.filter { $0.rule == "word-ban" }.map(\.location.description) == places)
+        #expect(judgement?.hidden == hidden)
+        #expect(report.unused.count == unused)
+    }
+    
+    @Test("A finding with no line is hidden by an exception without a regular expression alone")
+    func leavesLineless() throws {
+        // Given
+        let exception = "rule = \"folder-ban\"\npath = \"b\"\nreason = \"It is old.\""
+        let contents = [exception, "\(exception)\nregex = \"\""].map { exception in
+            contents([
+                "plumb.toml": """
+                    [rules.folder-ban]
+                    folders = ["b"]
+                    names = {}
+                    
+                    [[exceptions]]
+                    \(exception)
+                    """,
+                "b/a.txt": "good"
+            ])
+        }
+        let sut = try Linter(style: Style(languages: [], rules: [FolderBan.self]))
+        
+        // When
+        let reports = try contents.map(sut.report)
+        
+        // Then
+        #expect(reports.map(\.diagnostics.count) == [0, 1])
+        #expect(reports.map(\.unused.count) == [0, 1])
     }
     
     @Test("What a configuration says and nothing answers to is unused, in the order it is written")
@@ -324,7 +392,7 @@ struct LinterTests {
 
                 [[exceptions]]
                 \(exception) "text.txt"
-                text = "bad three"
+                regex = "bad three"
 
                 [[exceptions]]
                 \(exception) "text.txt"
@@ -352,7 +420,7 @@ struct LinterTests {
             "a/plumb.toml word-ban good.txt",
             "plumb.toml word-ban b.txt"
         ])
-        #expect(report.unused.map(\.text) == [nil, nil, "bad three", nil, nil])
+        #expect(report.unused.map(\.expression) == [nil, nil, "bad three", nil, nil])
         #expect(report.hasErrors)
     }
     

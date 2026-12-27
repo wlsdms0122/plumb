@@ -85,7 +85,7 @@ struct CommandRunnerTests {
                 [[exceptions]]
                 rule = "word-ban"
                 path = "gone/**"
-                text = "bad"
+                regex = "bad"
                 reason = "It is old."
                 """,
             "a/plumb.toml": "rules.word-ban = { enabled = false, reason = \"It is a test.\" }",
@@ -135,6 +135,7 @@ struct CommandRunnerTests {
                 [[exceptions]]
                 rule = "word-ban"
                 path = "gone/**"
+                regex = 'b\\w'
                 reason = "It is old."
                 """,
             "a/old.txt": "",
@@ -151,7 +152,8 @@ struct CommandRunnerTests {
             #""rule":"word-ban","severity":"error"}],"ignored":1,"#,
             #""rules":[{"hidden":0,"judged":4,"read":4,"rule":"word-ban"}],"unread":[],"unrooted":["b.toy"],"#,
             #""unused":[{"configuration":"a/plumb.toml","pattern":"*.log"},"#,
-            #"{"configuration":"a/plumb.toml","pattern":"gone/**","rule":"word-ban"}]}"#,
+            #"{"configuration":"a/plumb.toml","pattern":"gone/**","regex":"b\\w","#,
+            #""rule":"word-ban"}]}"#,
             "\n"
         ].joined())
     }

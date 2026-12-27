@@ -48,7 +48,7 @@ Each line is one of these, in this order, and the last is always there.
 ```
 report     = { diagnostic } , { unused } , { unread } , { unrooted } , { tally } , total ;
 diagnostic = place , [ ":" , line ] , ": " , severity , ": " , message , " [" , rule , "]" ;
-unused     = place , ": unused: " , ( "ignored " , pattern | rule , " at " , pattern , [ ": " , text ] ) ;
+unused     = place , ": unused: " , ( "ignored " , pattern | rule , " at " , pattern , [ ": " , regex ] ) ;
 unread     = place , ": unread: " , reason ;
 unrooted   = place , ": unrooted" ;
 tally      = rule , ": judged " , count , " of " , count , ", " , count , " hidden" ;
@@ -66,7 +66,7 @@ One object, on one line, in UTF-8.
 | key | value |
 |---|---|
 | `diagnostics` | an array of `{ rule, severity, place, line, message, fixable }` |
-| `unused` | an array of `{ configuration, rule, pattern, text }` |
+| `unused` | an array of `{ configuration, rule, pattern, regex }` |
 | `unread` | an array of `{ place, reason }` |
 | `unrooted` | an array of places |
 | `ignored` | a number |
@@ -80,7 +80,7 @@ One object, on one line, in UTF-8.
 | `fixable` | `true` or `false`: whether the finding has a fix |
 | `configuration` | the place of the file the unused thing is written in |
 | `pattern` | the ignored pattern, or the `path` of the exception, as it is written there |
-| `rule` and `text` of an unused thing | those of the exception as they are written there, left out where it has no `text`, and both for an ignored pattern |
+| `rule` and `regex` of an unused thing | those of the exception as they are written there, left out where it has no `regex`, and both for an ignored pattern |
 | `read`, `judged`, `hidden` | a number |
 
 The six keys are always there, and an array with nothing in it is empty. What can be counted from these is not written beside them.

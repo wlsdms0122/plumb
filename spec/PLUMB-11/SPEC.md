@@ -71,7 +71,8 @@ A configuration that does not read is refused, and with it the run: nothing is j
 - it is not of the form above, an exception in it is not of [an exception's](../PLUMB-13/SPEC.md#the-form), or a custom rule is not of [a custom rule's](../PLUMB-19/SPEC.md#the-form): a key is there that the form does not have, one it requires is missing, or what a key holds is of another type or not of the grammar or the condition given for it;
 - it names a rule that is none of the style's, of a plugin's the command is handed, and of the [custom rules that are there for it](../PLUMB-19/SPEC.md#where-it-is-there);
 - it names a plugin the command is not handed;
-- a custom rule in it has [a name that is taken](../PLUMB-19/SPEC.md#its-name), a regular expression that does not read, or [an example that does not hold](../PLUMB-19/SPEC.md#its-examples);
+- an exception or a custom rule in it has [a regular expression that does not read](../PLUMB-19/SPEC.md#the-regular-expression);
+- a custom rule in it has [a name that is taken](../PLUMB-19/SPEC.md#its-name) or [an example that does not hold](../PLUMB-19/SPEC.md#its-examples);
 - a setting is one its rule does not take, a value of the rule is missing, or its values are ones the rule does not accept;
 - a pattern of source roots matches no folder of the working tree.
 

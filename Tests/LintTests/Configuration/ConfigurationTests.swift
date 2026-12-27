@@ -130,7 +130,7 @@ struct ConfigurationTests {
             [[exceptions]]
             rule = "word-ban"
             path = "a/**"
-            text = "bad"
+            regex = "b.d"
             reason = "It is old."
             """
         
@@ -151,7 +151,7 @@ struct ConfigurationTests {
         #expect(sut.sourceRoots.map(\.text) == ["Sources/*"])
         #expect(sut.exceptions.map(\.rule) == ["word-ban"])
         #expect(sut.exceptions.map(\.pattern.text) == ["a/**"])
-        #expect(sut.exceptions.map(\.text) == ["bad"])
+        #expect(sut.exceptions.map(\.expression) == ["b.d"])
         #expect(sut.exceptions.map(\.reason) == ["It is old."])
         #expect(shaped.namedParts.map(\.fullName) == ["a"])
         #expect(shaped.namedParts.map(\.width) == [1.5])
@@ -250,6 +250,10 @@ struct ConfigurationTests {
         (
             "exceptions = [{ rule = \"plain\", path = \"a\", line = 3, reason = \"b\" }]",
             "there is no key `exceptions[0].line`"
+        ),
+        (
+            "exceptions = [{ rule = \"plain\", path = \"a\", regex = 1, reason = \"b\" }]",
+            "`exceptions[0].regex`: it is a string and not integer"
         )
     ])
     func throwsOnMistake(text: String, expected: String) {
@@ -264,10 +268,29 @@ struct ConfigurationTests {
         #expect(error?.description == "a/plumb.toml: \(expected)")
     }
     
-    @Test("The text of a line is asked for beside a path alone, since only a file has lines")
-    func refusesTextBesideContent() {
+    @Test("A regular expression that does not read is refused in an exception as it is in a custom rule")
+    func refusesBrokenExpression() {
         // Given
-        let text = "exceptions = [{ rule = \"plain\", path = \"commit:1a\", text = \"a\", reason = \"b\" }]"
+        let texts = [
+            "exceptions = [{ rule = \"plain\", path = \"a\", regex = \"(\", reason = \"b\" }]",
+            "custom_rules.no-print = { severity = \"error\", path = \"a\", regex = \"(\", message = \"b\" }"
+        ]
+        let sut = Configuration.self
+        
+        // When
+        let errors = texts.map { text in
+            #expect(throws: ConfigurationError.self) { try sut.init(file(text), rules: rules) }?.description
+        }
+        
+        // Then
+        #expect(errors[0]?.hasPrefix("a/plumb.toml: `exceptions[0].regex`: it does not read: ") == true)
+        #expect(errors[0] == errors[1]?.replacing("custom_rules.no-print", with: "exceptions[0]"))
+    }
+    
+    @Test("A regular expression stands beside a path alone, since only a file has lines")
+    func refusesExpressionBesideContent() {
+        // Given
+        let text = "exceptions = [{ rule = \"plain\", path = \"commit:1a\", regex = \"a\", reason = \"b\" }]"
         let sut = Configuration.self
         
         // When
@@ -276,7 +299,7 @@ struct ConfigurationTests {
         }
         
         // Then
-        #expect(error?.description == "plumb.toml: `exceptions[0].text`: `commit:1a` is no file and has no lines")
+        #expect(error?.description == "plumb.toml: `exceptions[0].regex`: `commit:1a` is no file and has no lines")
     }
     
     @Test("White space is space, tab and carriage return, so a reason of anything else is one")
