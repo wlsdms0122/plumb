@@ -51,7 +51,7 @@ class Repository:
 
     def commit(self):
         self.git("add", "--all")
-        self.git("commit", "--quiet", "-m", "commit")
+        self.git("commit", "--quiet", "-m", "✅ test(): keep what is there")
 
     def plugin(self):
         """Puts a plugin beside the repository, which asks for it."""

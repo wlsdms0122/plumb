@@ -7,6 +7,7 @@
 
 import JSilverStyle
 import Lint
+import LintHistory
 import Testing
 
 @Suite("Fixes of the layout")
@@ -114,7 +115,7 @@ struct LayoutFixTests {
         let sut = Fixer(linter: try Linter(style: .jsilver))
         
         // When
-        let result = try sut.fix(ContentSet([WorkingTree(files: [file])]))
+        let result = try sut.fix(ContentSet([WorkingTree(files: [file]), CommitHistory([])]))
         
         // Then
         #expect(result.files.map(\.text) == [fixed.joined(separator: "\n")])
@@ -140,7 +141,7 @@ struct LayoutFixTests {
         let sut = Fixer(linter: try Linter(style: .jsilver))
         
         // When
-        let result = try sut.fix(ContentSet([WorkingTree(files: [file])]))
+        let result = try sut.fix(ContentSet([WorkingTree(files: [file]), CommitHistory([])]))
         
         // Then
         let fixed = [
@@ -173,7 +174,7 @@ struct LayoutFixTests {
         let sut = Fixer(linter: try Linter(style: .jsilver))
         
         // When
-        let result = try sut.fix(ContentSet([WorkingTree(files: [file])]))
+        let result = try sut.fix(ContentSet([WorkingTree(files: [file]), CommitHistory([])]))
         
         // Then
         #expect(result.files.isEmpty != isFixed)

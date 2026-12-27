@@ -41,6 +41,7 @@ let package = Package(
                 "Lint",
                 "LintSwift",
                 "LintMarkdown",
+                "LintHistory",
                 .product(name: "SwiftSyntax", package: "swift-syntax")
             ]
         ),
@@ -62,7 +63,10 @@ let package = Package(
         ),
         .testTarget(name: "LintMarkdownTests", dependencies: ["Lint", "LintMarkdown"]),
         .testTarget(name: "LintHistoryTests", dependencies: ["Lint", "LintHistory", "LintTestSupport"]),
-        .testTarget(name: "JSilverStyleTests", dependencies: ["Lint", "LintSwift", "JSilverStyle", "LintTestSupport"]),
+        .testTarget(
+            name: "JSilverStyleTests",
+            dependencies: ["Lint", "LintHistory", "LintSwift", "JSilverStyle", "LintTestSupport"]
+        ),
         .testTarget(name: "LintPluginTests", dependencies: ["Lint", "LintPlugin", "LintTestSupport", "ToyPlugin"]),
         .testTarget(
             name: "LintCommandLineTests",
