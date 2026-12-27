@@ -72,19 +72,13 @@ struct ToolSignature: Rule {
     
     static let standard: ToolSignature? = ToolSignature()
     
-    /// The first word of the name of each, in small letters.
-    private static let tools: Set<String> = [
-        "ai", "aider", "anthropic", "chatgpt", "claude", "codex", "copilot", "cursor", "devin", "gemini", "gpt",
-        "openai", "windsurf"
-    ]
-    
     // MARK: - Initializer
     // MARK: - Public
     func findings(in file: SourceFile) -> [Finding] {
         file.comments.flatMap { comment in
             comment.texts.enumerated().compactMap { index, text in
                 guard
-                    let signature = signature(in: text),
+                    let signature = ToolSignatureReader().signature(in: text),
                     signature.isDetailed || !comment.isDocumentation && !isAfterCode(comment, in: file)
                 else { return nil }
                 
@@ -106,44 +100,5 @@ struct ToolSignature: Rule {
         let line = Substring(lines[comment.line - 1]).drop(while: \.isWhitespace)
         
         return comment.lines.first.map { !$0.hasPrefix(line.prefix(2)) } ?? false
-    }
-    
-    /// The tool that `text` is the signature of, and whether something such as a date follows it.
-    private func signature(in text: String) -> (tool: String, isDetailed: Bool)? {
-        let words = text.split { $0.isWhitespace || "[]()*_`".contains($0) }
-            .drop { !$0.contains(where: \.isLetter) }
-        guard
-            let start = openingLength(of: words.map { $0.lowercased() }),
-            let name = words.dropFirst(start).first
-        else { return nil }
-        
-        let tool = name.prefix(while: \.isLetter)
-        let isWhole = !name.dropFirst(tool.count).contains(where: \.isLetter)
-        guard isWhole, Self.tools.contains(tool.lowercased()) else { return nil }
-        
-        let rest = Array(words.dropFirst(start + 1))
-        // The names of a product go on after the first word: `Claude Code`, `GitHub Copilot`.
-        let details = rest.drop { ["code", "agent", "cli", "opus", "sonnet", "haiku"].contains(bare($0)) }
-        
-        return details.allSatisfy(isDetail) ? (String(tool), !details.isEmpty) : nil
-    }
-    
-    /// How many words say that a maker follows, or none where they do not.
-    private func openingLength(of words: [String]) -> Int? {
-        let makings = ["authored", "built", "coded", "created", "generated", "implemented", "made", "written"]
-        guard let first = words.first else { return nil }
-        guard !["co-authored-by:", "author:", "generated-by:"].contains(first) else { return 1 }
-        
-        return makings.contains(first) && words.count > 1 && ["by", "with", "using"].contains(words[1]) ? 2 : nil
-    }
-    
-    /// Whether `word` can follow a name in a signature: a date and what leads to it, a version, an address or a link.
-    private func isDetail(_ word: Substring) -> Bool {
-        word == "on" || word.contains(where: \.isNumber) || word.contains("@") || word.contains("//")
-            || !word.contains(where: \.isLetter)
-    }
-    
-    private func bare(_ word: Substring) -> String {
-        word.filter(\.isLetter).lowercased()
     }
 }

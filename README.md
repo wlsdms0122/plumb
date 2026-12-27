@@ -11,7 +11,7 @@ package/Sources/App/Page/Page.swift:14: error: no item follows this comma; take 
 package/Package.swift: unrooted
 specification-citation: judged 0 of 41, 0 hidden
 tier-direction: judged 0 of 6, 0 hidden
-2 errors, 0 warnings, 0 unused, 0 unread, 0 ignored, 102 rules
+2 errors, 0 warnings, 0 unused, 0 unread, 0 ignored, 106 rules
 ```
 
 What is wrong comes first, then what the silence about the rest is worth: what could not be read, which source stands in no source root, which rule did not judge everything of its kind, and how many rules there were. A rule with no line judged all of it.
@@ -105,7 +105,7 @@ The files are those git tracks and those it neither tracks nor ignores. A symbol
 
 ## The style of JSilver
 
-`swift build` builds `plumb-jsilver` beside `plumb`: the rules that plumb's owner keeps, on the layout of a Swift package, its files, names and comments, and on prose. It is a plugin like any other, and plumb knows nothing of it.
+`swift build` builds `plumb-jsilver` beside `plumb`: the rules that plumb's owner keeps, on the layout of a Swift package, its files, names and comments, on prose, and on the titles of commits. It is a plugin like any other, and plumb knows nothing of it.
 
 ```
 plumb rule --plugin .build/release/plumb-jsilver              lists its rules
@@ -113,6 +113,8 @@ plumb rule folder-kind --plugin .build/release/plumb-jsilver  shows one
 ```
 
 A repository that keeps it has `plugins = ["jsilver"]` in its `plumb.toml`.
+
+A commit is at `commit:<hash>`, and every commit that leads to `HEAD` is judged. In a repository that takes the style up late, `plumb-diff` tells those of the branch alone, which can still be mended. A shallow clone, as a build server often makes, has its history unread; clone it whole there.
 
 ## Add a rule
 

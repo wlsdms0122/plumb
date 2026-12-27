@@ -97,6 +97,8 @@ What stands in `files` is what every other rule of the run is judged on, and the
 
 **Note.** Such a file may have changed since the command read it. Handing over the bytes would write out every picture and every film of a repository for each question, and no fix is made in them.
 
+A rule about another [content](../PLUMB-6/SPEC.md#contents) has the plugin read that content itself, at the root of the repository it is started in. The command knows nothing of it but the places of what is found there.
+
 Of what the settings say, [the one in force](../PLUMB-12/SPEC.md#the-setting-in-force) at the place of each subject holds for it.
 
 | key of the answer | value |

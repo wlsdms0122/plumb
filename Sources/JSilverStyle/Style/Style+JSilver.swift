@@ -116,7 +116,11 @@ extension Style {
             TestSubject.self,
             TestFramework.self,
             TestExternalFactor.self,
-            TestSourceScan.self
+            TestSourceScan.self,
+            CommitTitle.self,
+            CommitKind.self,
+            CommitTitleLength.self,
+            CommitSignature.self
         ]
     )
 }

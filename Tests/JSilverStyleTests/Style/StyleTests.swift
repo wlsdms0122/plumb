@@ -8,6 +8,7 @@
 import Foundation
 import JSilverStyle
 import Lint
+import LintHistory
 import LintTestSupport
 import Testing
 
@@ -99,7 +100,7 @@ struct StyleTests {
             File(path: "plumb.toml", text: configuration),
             File(path: "Sources/App/Page/Page.swift", text: "struct Page {}"),
             File(path: "Sources/App/Page/image.png", bytes: Data("APP-1".utf8) + Data([0xFF]))
-        ])]))
+        ]), CommitHistory([])]))
         
         // Then
         #expect(report.diagnostics.allSatisfy { $0.location.place != .path("Sources/App/Page/image.png") })
@@ -165,7 +166,8 @@ struct StyleTests {
         
         // When
         let report = try sut.report(on: ContentSet([
-            WorkingTree(files: files.map { File(path: $0.key, text: $0.value) })
+            WorkingTree(files: files.map { File(path: $0.key, text: $0.value) }),
+            CommitHistory([])
         ]))
         
         // Then
