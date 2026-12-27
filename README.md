@@ -78,11 +78,17 @@ folders = ["spec", "test/conformance"]
 enabled = false
 reason = "the formatter writes them"
 
-# Where a rule does not hold. With `text` only the lines that read so are meant.
+# Where a rule does not hold. With `regex` only the lines it matches are meant.
 [[exceptions]]
 rule = "folder-kind"
 path = "package/Sources/App/Page/Leaf"
 reason = "it goes with the next version"
+
+[[exceptions]]
+rule = "force-unwrap"
+path = "package/Sources/App/Accessibility/**"
+regex = 'as! AX\w+'
+reason = "the compiler refuses `as?` to a type of CoreFoundation"
 
 # A rule of this repository alone: no line of the files matches the regular expression.
 [custom_rules.no-print]
@@ -97,7 +103,9 @@ not_found_in = ['logger.info("ready")']
 
 It holds in its folder and in everything below. For each rule the nearest configuration that sets it is the one in force, and `enabled = true` brings back its standard, what it judges by where nothing sets it. Source roots, ignored files, exceptions, custom rules and plugins of all configurations hold together. Every path is written from the folder the file is in, without a `./` before it. In a pattern `*` is any part of one name and `**` any number of names.
 
-A custom rule is one that a line of text tells. The regular expression is one that Swift's `Regex` reads, and matches any part of a line. `reason`, `found_in` and `not_found_in` may be left out. The rule is held to the examples it has at every run: each line of `found_in` is matched, and none of `not_found_in` is. It judges the files that `path` matches, but for the configuration that writes it, and from there on it is a rule like any other: `plumb rule` shows it, a setting disables it, and an exception hides what it finds. It has a name of its own, and only its configuration and those below know it. A sentence that a line does not tell takes [a plugin](#write-a-plugin).
+A regular expression is one that Swift's `Regex` reads, and matches any part of a line, in an exception as in a custom rule. An exception with one hides every finding at a line it matches, and none that has no line.
+
+A custom rule is one that a line of text tells. `reason`, `found_in` and `not_found_in` may be left out. The rule is held to the examples it has at every run: each line of `found_in` is matched, and none of `not_found_in` is. It judges the files that `path` matches, but for the configuration that writes it, and from there on it is a rule like any other: `plumb rule` shows it, a setting disables it, and an exception hides what it finds. It has a name of its own, and only its configuration and those below know it. A sentence that a line does not tell takes [a plugin](#write-a-plugin).
 
 What a configuration has wrong is refused, with its place, and nothing is judged. An exception that hides nothing and an ignored pattern that matches nothing are told as unused. The severity of a rule is not for a repository to set.
 

@@ -20,8 +20,8 @@ An exception is a table of these, in the array `exceptions` of a [configuration]
 |---|---|---|
 | `rule` | the name of a rule | required |
 | `path` | the place or places it is about, a `pattern` below | required |
-| `text` | the text of a line, without the [white space](../PLUMB-7/SPEC.md#characters) at its two ends. Refused beside a content's place, since only a file has lines to be asked for | optional |
-| `reason` | why the rule does not hold there, with something in it other than white space | required |
+| `regex` | the [regular expression](../PLUMB-19/SPEC.md#the-regular-expression) that matches each line it is about. Refused beside a content's place, since only a file has lines to match | optional |
+| `reason` | why the rule does not hold there, with something in it other than [white space](../PLUMB-7/SPEC.md#characters) | required |
 
 ### The place of an exception
 
@@ -46,7 +46,7 @@ A pattern matches a path whole. So `Parser` is the folder alone, `Parser/*` what
 
 ### What it hides
 
-A finding is hidden when an exception names its rule, matches the finding's place and, where it has a `text`, the line the finding is at reads so. A finding with no line is not hidden by an exception with a `text`.
+A finding is hidden when an exception names its rule, its `path` matches the finding's place and, where it has a `regex`, that matches the line the finding is at. A finding with no line is not hidden by an exception with a `regex`.
 
 A hidden finding is no diagnostic, is not fixed and does not reach the exit status. [The report](../PLUMB-14/SPEC.md#what-each-rule-judged) counts it.
 
@@ -54,10 +54,13 @@ A hidden finding is no diagnostic, is not fixed and does not reach the exit stat
 
 An exception that hides no finding is **unused**, and [the exit status](../PLUMB-16/SPEC.md#exit-status) takes it as it does an error. Where two match one finding, both hide it and neither is unused. While a subject of the kind its rule takes, or anything such a subject is read from, is unread, an exception is not called unused, since what it hides may be there.
 
+**Note.** One exception may hide many findings, and it is used while it hides one. It hides what is written later as well, where it matches that, so with a `path` and a `regex` that take in no more than the `reason` speaks of, the rest is still told.
+
 ## Interactions
 
 ## Alternatives considered
 
+- **The whole text of a line in place of a regular expression.** Lines with one reason would each need an exception, and an edit to a line would bring its finding back where what is excepted stands as it did.
 - **The number of a line in place of its text.** An edit above it would move the exception to another line.
 - **An exception by message.** A message made clearer would bring back everything that was hidden by the old one.
 - **An unused exception as a warning.** Nothing is left to judge about it: what it says of the repository is not so.
