@@ -26,7 +26,7 @@ The engine names no language, no rule and no style, and [`plumb`](../PLUMB-17/SP
 
 ### What a report depends on
 
-A report is a function of what the repository holds, the style, the plugins the command is handed, and its paths and options. Nothing else reaches it: no network, no clock, no environment, no build, and no result of an earlier run. The same files with the same bytes give the same report on every machine. Which files a repository has on a machine, and with which bytes, is [git's to say](../PLUMB-6/SPEC.md#the-working-tree).
+A report is a function of what the repository holds, the style, the plugins the command is handed, and its paths and options. Nothing else reaches it: no network, no clock, no environment, no build, and no result of an earlier run. Two repositories that hold the same have the same report on every machine. Which files a repository has on a machine, and with which bytes, is [git's to say](../PLUMB-6/SPEC.md#the-working-tree).
 
 ### What is neither's
 
