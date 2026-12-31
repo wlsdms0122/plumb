@@ -106,7 +106,7 @@ struct CommandRunnerTests {
             plumb.toml: unused: word-ban at gone/**: bad
             b.toy: unrooted
             word-ban: judged 4 of 5, 1 hidden
-            2 errors, 0 warnings, 2 unused, 0 unread, 1 ignored, 1 rules
+            2 errors, 0 warnings, 2 fixable, 2 unused, 0 unread, 1 ignored, 1 rules
 
             """)
         #expect(result.status == .errors)
@@ -121,7 +121,7 @@ struct CommandRunnerTests {
         let result = sut.run(["check"], in: repository.folder)
         
         // Then
-        #expect(result.output == "0 errors, 0 warnings, 0 unused, 0 unread, 0 ignored, 1 rules\n")
+        #expect(result.output == "0 errors, 0 warnings, 0 fixable, 0 unused, 0 unread, 0 ignored, 1 rules\n")
         #expect(result.status == .clean)
     }
     
@@ -183,7 +183,7 @@ struct CommandRunnerTests {
         #expect(whole == inner)
         #expect(whole.output.contains(line))
         for result in narrowed {
-            #expect(result.output == line + "1 errors, 0 warnings, 0 unused, 0 unread, 0 ignored, 1 rules\n")
+            #expect(result.output == line + "1 errors, 0 warnings, 1 fixable, 0 unused, 0 unread, 0 ignored, 1 rules\n")
         }
     }
     
@@ -229,7 +229,7 @@ struct CommandRunnerTests {
         let result = sut.run(["check"], in: repository.folder)
         
         // Then
-        #expect(result.output == "0 errors, 0 warnings, 0 unused, 0 unread, 1 ignored, 1 rules\n")
+        #expect(result.output == "0 errors, 0 warnings, 0 fixable, 0 unused, 0 unread, 1 ignored, 1 rules\n")
         #expect(result.status == .clean)
     }
     
@@ -247,7 +247,7 @@ struct CommandRunnerTests {
         
         // Then
         #expect(results.map(\.output) == Array(
-            repeating: "0 errors, 0 warnings, 0 unused, 0 unread, 1 ignored, 1 rules\n",
+            repeating: "0 errors, 0 warnings, 0 fixable, 0 unused, 0 unread, 1 ignored, 1 rules\n",
             count: 2
         ))
     }
@@ -267,7 +267,7 @@ struct CommandRunnerTests {
         #expect(result.output == """
             a.txt: fixed
             b.txt: fixed
-            0 errors, 0 warnings, 0 unused, 0 unread, 0 ignored, 1 rules
+            0 errors, 0 warnings, 0 fixable, 0 unused, 0 unread, 0 ignored, 1 rules
 
             """)
         #expect(result.status == .clean)
@@ -289,7 +289,7 @@ struct CommandRunnerTests {
             b.txt: unwritten: Permission denied
             c.txt: fixed
             b.txt:1: error: it has `bad` [word-ban]
-            1 errors, 0 warnings, 0 unused, 0 unread, 0 ignored, 1 rules
+            1 errors, 0 warnings, 1 fixable, 0 unused, 0 unread, 0 ignored, 1 rules
 
             """)
         #expect(result.status == .incomplete)
@@ -347,7 +347,7 @@ struct CommandRunnerTests {
         let result = sut.run(["fix", "--allow-untracked"], in: repository.folder)
         
         // Then
-        #expect(result.output == "a.txt: fixed\n0 errors, 0 warnings, 0 unused, 0 unread, 0 ignored, 1 rules\n")
+        #expect(result.output == "a.txt: fixed\n0 errors, 0 warnings, 0 fixable, 0 unused, 0 unread, 0 ignored, 1 rules\n")
         #expect(result.status == .clean)
         #expect(try repository.read("a.txt").isEmpty)
     }
@@ -365,7 +365,7 @@ struct CommandRunnerTests {
         let result = sut.run(["fix", "a.txt", "new.txt"], in: repository.folder)
         
         // Then
-        #expect(result.output == "a.txt: fixed\n0 errors, 0 warnings, 0 unused, 0 unread, 0 ignored, 1 rules\n")
+        #expect(result.output == "a.txt: fixed\n0 errors, 0 warnings, 0 fixable, 0 unused, 0 unread, 0 ignored, 1 rules\n")
         #expect(try ["a.txt", "new.txt", "b/new.txt"].map(repository.read) == ["good ", "good", "bad"])
     }
     
@@ -658,10 +658,10 @@ struct CommandRunnerTests {
         let results = repositories.map { sut.run(["check"], in: $0.folder) }
         
         // Then
-        #expect(results[0].output == "0 errors, 0 warnings, 0 unused, 0 unread, 0 ignored, 0 rules\n")
+        #expect(results[0].output == "0 errors, 0 warnings, 0 fixable, 0 unused, 0 unread, 0 ignored, 0 rules\n")
         #expect(results[1].output == """
             a.toy:1: error: log it [no-print]
-            1 errors, 0 warnings, 0 unused, 0 unread, 1 ignored, 1 rules
+            1 errors, 0 warnings, 0 fixable, 0 unused, 0 unread, 1 ignored, 1 rules
 
             """)
         #expect(results.map(\.status) == [.clean, .errors])

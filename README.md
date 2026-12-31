@@ -11,10 +11,10 @@ package/Sources/App/Page/Page.swift:14: error: no item follows this comma; take 
 package/Package.swift: unrooted
 specification-citation: judged 0 of 41, 0 hidden
 tier-direction: judged 0 of 6, 0 hidden
-2 errors, 0 warnings, 0 unused, 0 unread, 0 ignored, 106 rules
+2 errors, 0 warnings, 1 fixable, 0 unused, 0 unread, 0 ignored, 107 rules
 ```
 
-What is wrong comes first, then what the silence about the rest is worth: what could not be read, which source stands in no source root, which rule did not judge everything of its kind, and how many rules there were. A rule with no line judged all of it.
+What is wrong comes first, and the last line counts how much of it `plumb fix` mends. Then comes what the silence about the rest is worth: what could not be read, which source stands in no source root, which rule did not judge everything of its kind, and how many rules there were. A rule with no line judged all of it.
 
 ## Run
 

@@ -41,9 +41,11 @@ struct TextOutput: Output {
     private func total(of report: Report) -> String {
         let errors = report.diagnostics.filter { $0.severity == .error }.count
         let warnings = report.diagnostics.count - errors
+        let fixable = report.diagnostics.filter { $0.fix != nil }.count
         let counts = [
             "\(errors) errors",
             "\(warnings) warnings",
+            "\(fixable) fixable",
             "\(report.unused.count) unused",
             "\(report.unread.count) unread",
             "\(report.ignored) ignored",

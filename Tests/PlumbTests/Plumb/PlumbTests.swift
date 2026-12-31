@@ -30,7 +30,7 @@ struct PlumbTests {
         let results = try [["check"], ["rule"]].map { try run(sut, $0, in: repository) }
         
         // Then
-        #expect(results.map(\.output) == ["0 errors, 0 warnings, 0 unused, 0 unread, 0 ignored, 0 rules\n", ""])
+        #expect(results.map(\.output) == ["0 errors, 0 warnings, 0 fixable, 0 unused, 0 unread, 0 ignored, 0 rules\n", ""])
     }
     
     @Test("Handed the style of JSilver, it judges by each of its rules")
