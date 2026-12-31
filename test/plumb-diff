@@ -142,6 +142,40 @@ def finding_elsewhere(repository):
     assert status == 1 and "Sources/App/Page/Leaf: error" in output, output
 
 
+def moved_file(repository):
+    """An old finding of a file that was only moved is not told, and one of a moved file that changed is."""
+    pages = {name: swift(name, WRONG) for name in ("Page", "Cover", "Leaf")}
+    for name, text in pages.items():
+        repository.put(f"Sources/App/{name}/{name}.swift", text)
+    repository.branch()
+    (repository.folder / "Sources/App/Book").mkdir()
+    for name in pages:
+        repository.git("mv", f"Sources/App/{name}", f"Sources/App/Book/{name}")
+    repository.put("Sources/App/Book/Leaf/Leaf.swift", pages["Leaf"].replace("width", "height"))
+
+    status, output, error = repository.judge("check", "develop")
+
+    assert status == 1 and "Leaf.swift:10: error" in output, output + error
+    assert "Page.swift" not in output and "Cover.swift" not in output and "1 files changed" in output, output
+
+
+def moved_folder(repository):
+    """An old finding at a folder that was moved whole is not told, and one that the move brings is."""
+    repository.put("Sources/App/Page/Page.swift", swift("Page", CLEAN))
+    repository.put("Sources/App/Page/Leaf/Leaf.swift", swift("Leaf", CLEAN))
+    repository.put("Sources/App/Book/Book.swift", swift("Book", CLEAN))
+    repository.put("Sources/App/Cover/Cover.swift", swift("Cover", CLEAN))
+    repository.branch()
+    repository.git("mv", "Sources", "Code")
+    repository.put("plumb.toml", 'source_roots = ["Code/*"]\n')
+    repository.git("mv", "Code/App/Cover", "Code/App/Book/Cover")
+
+    status, output, error = repository.judge("check", "develop")
+
+    assert status == 1 and "Code/App/Book/Cover: error" in output, output + error
+    assert "Code/App/Page/Leaf" not in output, output
+
+
 def nested_configuration(repository):
     """Both reports are made under the configurations there are now, in whichever folder they stand."""
     repository.put("Sources/App/Page/Page.swift", swift("Page", WRONG))
@@ -297,8 +331,9 @@ def refusal(repository):
 
 
 for function in (
-    old_finding, finding_of_changed_file, finding_elsewhere, nested_configuration, new_configuration,
-    new_source_root, fixing, untracked_fixing, plugin, plugin_fixing, hook, without_rules, leaving_no_worktree, refusal
+    old_finding, finding_of_changed_file, finding_elsewhere, moved_file, moved_folder, nested_configuration,
+    new_configuration, new_source_root, fixing, untracked_fixing, plugin, plugin_fixing, hook, without_rules,
+    leaving_no_worktree, refusal
 ):
     test(function)
 
