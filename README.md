@@ -50,7 +50,7 @@ plumb-diff fix <base>     mends those files first
 
 Paths alone would not do. A finding stands at the place that is wrong, and a change can make a place wrong that it did not touch: a file put into a folder of folders is found at the folders beside it.
 
-It is a script that runs `plumb`, both on `PATH`, and it exits as `plumb` does. It takes `--plugin <program>` as `plumb` does, and with `fix` `--allow-untracked`, and hands them on. A file that is new on the branch has to be added before `fix`, or allowed. It reads the older state in a worktree of its own, so what is being worked on is left as it is.
+It is a script that runs `plumb`, both on `PATH`, and it exits as `plumb` does. It takes `--plugin <program>` as `plumb` does, and with `fix` `--allow-untracked`, and hands them on. A file that was moved and not changed is not one that differs, and what was found at its old place, or at that of a folder moved whole, is not new. A file that is new on the branch has to be added before `fix`, or allowed. It reads the older state in a worktree of its own, so what is being worked on is left as it is.
 
 ## Configure
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tells what plumb finds in the files that differ from where HEAD left <base>, committed or not, and what it finds
-anywhere else that it did not find there. With `fix` it first mends what can be mended in those files, and as `plumb fix`
-does it writes nothing where git has no text of one of them, unless --allow-untracked is given.
+anywhere else that it did not find there. A file that was moved and not changed differs in nothing but its place. With
+`fix` it first mends what can be mended in those files, and as `plumb fix` does it writes nothing where git has no
+text of one of them, unless --allow-untracked is given.
 
 usage: plumb-diff check <base> [--plugin <program>]...
        plumb-diff fix <base> [--allow-untracked] [--plugin <program>]...
@@ -96,8 +97,41 @@ def fix(paths, folder, arguments):
     return not unwritten
 
 
-def identity(diagnostic):
-    return diagnostic["rule"], diagnostic["place"], diagnostic["message"]
+def moves(fork, root):
+    """The files that were moved since `fork`, from their old place to the new, and those of them that changed too."""
+    words = iter(git("diff", "--name-status", "--find-renames", "-l0", "-z", fork, folder=root).split("\0"))
+    moved, edited = {}, set()
+
+    for status in words:
+        if status.startswith("R"):
+            old, new = next(words), next(words)
+            moved[old] = new
+            if status != "R100":
+                edited.add(new)
+        elif status:
+            next(words)
+
+    return moved, edited
+
+
+def moved_folders(moved, fork, root):
+    """The folders all of whose files were moved together, from their old place to the new."""
+    found, split = {}, set()
+
+    for name in names("ls-tree", "-r", "--name-only", fork, folder=root):
+        old, new = pathlib.PurePosixPath(name), pathlib.PurePosixPath(moved.get(name, name))
+        # Above where the two differ in how they go on, no folder of one is a folder of the other.
+        while old.name == new.name and old.parent.name and new.parent.name:
+            old, new = old.parent, new.parent
+            if found.setdefault(str(old), str(new)) != str(new):
+                split.add(str(old))
+        split.update(str(parent) for parent in old.parents)
+
+    return {old: new for old, new in found.items() if old not in split and old != new}
+
+
+def identity(diagnostic, moved={}):
+    return diagnostic["rule"], moved.get(diagnostic["place"], diagnostic["place"]), diagnostic["message"]
 
 
 def line(diagnostic):
@@ -124,13 +158,15 @@ def options(words):
 def main(verb, base, allowed, plugins):
     root = pathlib.Path(git("rev-parse", "--show-toplevel", folder=".").rstrip("\n"))
     fork = git("merge-base", base, "HEAD", folder=root).strip()
-    changed = names("diff", "--name-only", fork, folder=root)
+    moved, edited = moves(fork, root)
+    changed = names("diff", "--name-only", fork, folder=root) - (set(moved.values()) - edited)
     changed |= names("ls-files", "--others", "--exclude-standard", folder=root)
     files = sorted(name for name in changed if (root / name).is_file() and not (root / name).is_symlink())
     is_written = fix(files, root, allowed + plugins) if verb == "fix" and files else True
 
     now = report(root, plugins)
-    before = {identity(diagnostic) for diagnostic in report_at(fork, root, plugins)["diagnostics"]}
+    moved |= moved_folders(moved, fork, root)
+    before = {identity(diagnostic, moved) for diagnostic in report_at(fork, root, plugins)["diagnostics"]}
     told = [
         diagnostic for diagnostic in now["diagnostics"]
         if diagnostic["place"] in changed or identity(diagnostic) not in before
