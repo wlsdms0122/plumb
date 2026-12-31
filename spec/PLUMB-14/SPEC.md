@@ -52,10 +52,10 @@ unused     = place , ": unused: " , ( "ignored " , pattern | rule , " at " , pat
 unread     = place , ": unread: " , reason ;
 unrooted   = place , ": unrooted" ;
 tally      = rule , ": judged " , count , " of " , count , ", " , count , " hidden" ;
-total      = count , " errors, " , count , " warnings, " , count , " unused, " , count , " unread, " , count , " ignored, " , count , " rules" ;
+total      = count , " errors, " , count , " warnings, " , count , " fixable, " , count , " unused, " , count , " unread, " , count , " ignored, " , count , " rules" ;
 ```
 
-A `tally` gives judged, read and hidden, in that order. It is written for a rule that judged fewer than were read, that had none to read, or that had a finding hidden. `total` counts the diagnostics of each severity, the unused things, the unread things, the ignored files and the rules of the run.
+A `tally` gives judged, read and hidden, in that order. It is written for a rule that judged fewer than were read, that had none to read, or that had a finding hidden. `total` counts the diagnostics of each severity, those of either that have a fix, the unused things, the unread things, the ignored files and the rules of the run.
 
 A control character in anything a command prints on a line is written with the escape a TOML string has for it, the short one where there is one.
 

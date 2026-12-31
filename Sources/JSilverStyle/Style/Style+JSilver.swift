@@ -16,6 +16,7 @@ extension Style {
         ],
         rules: [
             FolderKind.self,
+            FolderSize.self,
             RootSource.self,
             PartInGroup.self,
             ExtensionPlace.self,
